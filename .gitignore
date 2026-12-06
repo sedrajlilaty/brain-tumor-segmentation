@@ -1,0 +1,48 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Datasets
+kaggle_3m/
+lgg-mri-segmentation/
+data/raw/
+data/processed/
+*.tif
+*.tiff
+*.zip
+
+# Model weights
+models/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# Training outputs
+outputs/
+runs/
+logs/
+
+# Environment and secrets
+.env
+.env.*
+kaggle.json
+*.pem
+
+# IDE
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
