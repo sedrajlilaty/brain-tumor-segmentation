@@ -112,6 +112,7 @@ stack-data==0.6.3
 sympy==1.14.0
 terminado==0.18.1
 threadpoolctl==3.8.0
+tifffile==2026.11.26
 timm==1.0.31
 tinycss2==1.5.1
 torch==2.15.0+cu132
