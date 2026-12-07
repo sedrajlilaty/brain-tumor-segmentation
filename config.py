@@ -32,7 +32,7 @@ ENCODER_WEIGHTS = "imagenet"
 # Training configuration
 LEARNING_RATE = 1e-4
 WEIGHT_DECAY = 1e-4
-NUM_EPOCHS = 30
+NUM_EPOCHS = 1
 
 # Inference configuration
 THRESHOLD = 0.5
