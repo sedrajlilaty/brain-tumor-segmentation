@@ -4,9 +4,9 @@
 
 NeuroVision AI uses a modular monolith for educational and research workflows. The FastAPI backend is the application boundary. A planned React and TypeScript frontend will consume the versioned HTTP API and display segmentation outputs with research-use limitations.
 
-## Planned backend foundation
+## Backend foundation
 
-The planned API entry point is `backend.app.main:app`. The application factory will accept explicit settings for isolated tests. Environment configuration will be validated when the application is constructed. The API prefix will be fixed at `/api/v1`. The health endpoint will report API liveness. FastAPI will provide OpenAPI and Swagger UI. The foundation will start independently of ML libraries and artifacts.
+The API entry point is `backend.app.main:app`. The application factory accepts explicit settings for isolated tests. Environment configuration is validated when the application is constructed. The API prefix is fixed at `/api/v1`. The health endpoint reports API liveness. FastAPI provides OpenAPI and Swagger UI. The foundation starts independently of ML libraries and artifacts.
 
 ## Planned model integration
 

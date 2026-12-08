@@ -136,7 +136,7 @@ Rationale:
 
 Consequences:
 
-- BE-001 will provide API liveness under a fixed versioned prefix.
+- BE-001 provides API liveness under a fixed versioned prefix.
 - Blocking inference must be managed appropriately.
 - Model memory and process concurrency require careful configuration.
 

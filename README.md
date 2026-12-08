@@ -67,4 +67,27 @@ Patient-level splitting is used to prevent data leakage.
 
 Baseline V1 (`baseline_resnet18_v1`) is trained and evaluated. Its selected checkpoint is from epoch 14, with validation Dice 0.883771 and held-out test micro Dice 0.836690. Standalone inference is available in `predict.py` for dataset-compatible TIFF inputs. See [project context](PROJECT_CONTEXT.md) for the input contract and evaluation limitations.
 
+## FastAPI backend foundation
+
+Run from the repository root in PowerShell. Use the existing Python 3.13 interpreter to create the separate backend environment.
+
+```powershell
+.\.venv\Scripts\python.exe -m venv .venv-backend
+.\.venv-backend\Scripts\python.exe -m pip install -r backend/requirements-dev.txt
+.\.venv-backend\Scripts\python.exe -m pytest backend/tests
+.\.venv-backend\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+```
+
+For a fresh clone without `.venv`, use `python -m venv .venv-backend` after confirming that `python --version` reports Python 3.13.
+
+In a second PowerShell terminal, check the running API.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
+Start-Process 'http://127.0.0.1:8000/docs'
+Invoke-RestMethod http://127.0.0.1:8000/openapi.json
+```
+
+`NEUROVISION_ENV` accepts `development` (default), `test`, or `production`. The health endpoint returns `{"status":"ok"}` for API liveness.
+
 This project is intended for educational and research purposes and is not validated for clinical use.

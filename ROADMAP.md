@@ -40,11 +40,11 @@ Status: Completed
 
 ## Phase 2 — Backend MVP
 
-- [ ] FastAPI project structure.
-- [ ] Environment configuration.
-- [ ] Health endpoint.
+- [x] FastAPI project structure.
+- [x] Environment configuration.
+- [x] Health endpoint.
 - [ ] Structured error handling.
-- [ ] API versioning.
+- [x] API versioning.
 - [ ] Baseline model adapter.
 - [ ] Model registry.
 - [ ] Baseline model lifecycle and readiness.
@@ -52,8 +52,8 @@ Status: Completed
 - [ ] Segmentation inference endpoint.
 - [ ] Quantitative analysis.
 - [ ] Visualization artifact generation.
-- [ ] OpenAPI documentation for the API foundation.
-- [ ] Automated settings and API foundation tests.
+- [x] OpenAPI documentation for the API foundation.
+- [x] Automated settings and API foundation tests.
 - [ ] Unit tests.
 - [ ] Integration tests.
 

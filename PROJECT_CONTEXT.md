@@ -278,9 +278,10 @@ Completed:
 - Standalone inference.
 - Single-sample inference consistency validation.
 
+- FastAPI foundation.
+
 Next:
 
-- FastAPI foundation.
 - Baseline model lifecycle and readiness.
 - Model registry.
 - MRI upload validation and segmentation API.

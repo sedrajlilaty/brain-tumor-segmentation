@@ -4,7 +4,7 @@
 
 Current phase: FastAPI Backend MVP
 
-Next backend increment: initialize the FastAPI foundation.
+Next backend increment: implement baseline model lifecycle and readiness.
 
 The machine learning baseline is implemented, trained, evaluated, and validated for its documented research task.
 
@@ -31,7 +31,7 @@ The machine learning baseline is implemented, trained, evaluated, and validated 
 | Inference consistency test | Completed |
 | GitHub repository | Completed |
 | Context engineering | Completed |
-| Backend | Planned |
+| Backend | BE-001 foundation verified |
 | Frontend | Not started |
 | Database | Not started |
 | Public deployment | Not started |
@@ -135,6 +135,15 @@ Acceptance criteria:
 ### DOC-001 — Documentation Repair
 
 Completed on 2026-12-08. Restored the roadmap to `ROADMAP.md`, documented the approved application architecture, corrected baseline milestone and inference descriptions, and retained historical evaluation results. Reviewed the documentation diff against the repository audit.
+
+### BE-001 — Initialize FastAPI Backend Foundation
+
+Completed on 2026-12-08. The separate backend package provides validated environment settings, versioned API liveness, and automatic OpenAPI documentation. FastAPI provides the standard HTTP error responses.
+
+- Installed and verified in the isolated Python 3.13.15 environment: FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, pytest 9.2.0, and HTTPX 0.29.0. `pip check` found no broken requirements.
+- `python -B -m pytest -q backend/tests` passed 11 tests, including invalid environment values and startup with ML imports blocked in a directory containing only the backend package. Starlette emitted one deprecation warning about HTTPX with TestClient.
+- Uvicorn was started on `127.0.0.1:8000`. PowerShell HTTP checks returned 200 for `/api/v1/health`, `/docs`, and `/openapi.json`. The health response was `{"status":"ok"}`, Swagger UI HTML was served, and the OpenAPI schema contained `GET /api/v1/health`. The verification listener was stopped.
+- Reviewed the Git diff and confirmed that the ML modules and root requirements have no changes. The pre-existing evaluation notebook change was preserved.
 
 ## Development Log Template
 
