@@ -98,7 +98,7 @@ Consequences:
 
 ## ADR-006 — Modular Monolith
 
-Status: Proposed
+Status: Accepted
 
 Decision:
 
@@ -121,7 +121,7 @@ Consequences:
 
 ## ADR-007 — FastAPI Backend
 
-Status: Proposed
+Status: Accepted
 
 Decision:
 
@@ -136,12 +136,13 @@ Rationale:
 
 Consequences:
 
+- BE-001 will provide API liveness under a fixed versioned prefix.
 - Blocking inference must be managed appropriately.
 - Model memory and process concurrency require careful configuration.
 
 ## ADR-008 — React and TypeScript Frontend
 
-Status: Proposed
+Status: Accepted architecture, implementation pending
 
 Decision:
 
@@ -158,7 +159,7 @@ Consequences:
 
 ## ADR-009 — PostgreSQL Persistence
 
-Status: Proposed
+Status: Accepted architecture, implementation pending
 
 Decision:
 
@@ -176,7 +177,7 @@ Consequences:
 
 ## ADR-010 — Independent AI Model Adapters
 
-Status: Proposed
+Status: Accepted architecture, implementation pending
 
 Decision:
 

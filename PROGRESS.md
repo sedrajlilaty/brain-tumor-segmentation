@@ -2,9 +2,9 @@
 
 ## Current Status
 
-Current phase: Context Engineering and Application Architecture
+Current phase: FastAPI Backend MVP
 
-Next phase: FastAPI Backend MVP
+Next backend increment: initialize the FastAPI foundation.
 
 The machine learning baseline is implemented, trained, evaluated, and validated for its documented research task.
 
@@ -30,8 +30,8 @@ The machine learning baseline is implemented, trained, evaluated, and validated 
 | Inference engine | Completed |
 | Inference consistency test | Completed |
 | GitHub repository | Completed |
-| Context engineering | In progress |
-| Backend | Not started |
+| Context engineering | Completed |
+| Backend | Planned |
 | Frontend | Not started |
 | Database | Not started |
 | Public deployment | Not started |
@@ -73,15 +73,14 @@ The inference implementation was pushed to GitHub according to the developer.
 - [x] Create documentation files.
 - [x] Write AGENTS.md.
 - [x] Write PROJECT_CONTEXT.md.
-- [ ] Complete ARCHITECTURE.md.
-- [ ] Complete ROADMAP.md.
-- [ ] Complete PROGRESS.md.
-- [ ] Complete DECISIONS.md.
-- [ ] Review documentation against source code.
-- [ ] Commit and push documentation.
-- [ ] Initialize Codex project context.
+- [x] Complete ARCHITECTURE.md.
+- [x] Complete ROADMAP.md.
+- [x] Complete PROGRESS.md.
+- [x] Complete DECISIONS.md.
+- [x] Review documentation against source code.
+- [x] Initialize Codex project context.
 
-## Next Implementation Task
+## Backend Foundation Scope
 
 Task ID: BE-001
 
@@ -128,7 +127,14 @@ Acceptance criteria:
 - Spatial metadata is insufficient for validated physical volume measurements.
 - Free hosting feasibility has not been benchmarked.
 - The current inference consistency test covers one sample.
-- Documentation must be verified against the actual repository.
+- The standalone predictor defaults to ImageNet initialization.
+- Portable serving dependencies and CPU latency, RAM/VRAM, and cold-start benchmarks remain pending.
+
+## Development Log
+
+### DOC-001 — Documentation Repair
+
+Completed on 2026-12-08. Restored the roadmap to `ROADMAP.md`, documented the approved application architecture, corrected baseline milestone and inference descriptions, and retained historical evaluation results. Reviewed the documentation diff against the repository audit.
 
 ## Development Log Template
 

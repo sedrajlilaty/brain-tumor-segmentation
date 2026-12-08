@@ -55,16 +55,16 @@ Patient-level splitting is used to prevent data leakage.
 - [x] PyTorch Custom Dataset
 - [x] Basic Data Augmentation
 - [x] DataLoader
-- [ ] U-Net Model Architecture
-- [ ] Loss Functions
-- [ ] Evaluation Metrics
-- [ ] Training Pipeline
-- [ ] Model Evaluation
-- [ ] Inference Pipeline
+- [x] U-Net Model Architecture
+- [x] Loss Functions
+- [x] Evaluation Metrics
+- [x] Training Pipeline
+- [x] Model Evaluation
+- [x] Inference Pipeline
 - [ ] Deployment
 
 ## Project Status
 
-Under active development.
+Baseline V1 (`baseline_resnet18_v1`) is trained and evaluated. Its selected checkpoint is from epoch 14, with validation Dice 0.883771 and held-out test micro Dice 0.836690. Standalone inference is available in `predict.py` for dataset-compatible TIFF inputs. See [project context](PROJECT_CONTEXT.md) for the input contract and evaluation limitations.
 
 This project is intended for educational and research purposes and is not validated for clinical use.
