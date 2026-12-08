@@ -154,6 +154,23 @@ Completed on 2026-12-08. FastAPI lifespan optionally loads the trusted local bas
 - A separate process with `HF_HUB_OFFLINE=1` and connections blocked in the loader successfully loaded the local best checkpoint on CPU via the real FastAPI lifespan. Health and readiness returned HTTP 200 through TestClient. Epoch 14 and threshold 0.5 matched the baseline, and a synthetic forward returned finite logits of shape `[1, 1, 256, 256]`.
 - Model registry, uploads, serving resource benchmarks, and deployment packaging remain pending.
 
+#### BE-002 prediction regression verification
+
+Completed on 2026-12-08. Compared the standalone predictor using its original ImageNet initialization path with the offline backend adapter. Both loaded the same trusted Baseline V1 best checkpoint at epoch 14 with threshold 0.5. The deterministic selection used validation only: three reference-positive and three reference-negative slices from six distinct patients. No training or tuning was performed.
+
+| Device | Max absolute probability difference, reference-positive | Max absolute probability difference, reference-negative | Predicted positive pixels per class |
+|---|---|---|---|
+| CPU | 0.0, 0.0, 0.0 | 0.0, 0.0, 0.0 | Positive: 644, 186, 67. Negative: 0, 0, 0. |
+| CUDA | 0.0, 0.0, 0.0 | 0.0, 0.0, 0.0 | Positive: 644, 186, 67. Negative: 0, 0, 0. |
+
+Comparisons were performed within each device. Probability maps used absolute tolerance `1e-6` and zero relative tolerance to allow small float32 score differences while enforcing an absolute bound across the sigmoid range. Preprocessed tensors, binary masks, positive-pixel counts, and overlay pixels matched exactly. The training factory and standalone predictor both passed `encoder_weights="imagenet"`; the offline adapter passed `None`.
+
+Three readiness requests per device used one real model load per lifespan. A weak reference confirmed the predictor was released after shutdown. Missing and corrupt checkpoints returned controlled HTTP 503 responses, and liveness remained available on load failure. Offline loading was exercised with Hugging Face offline mode and socket connections blocked inside the adapter's loader.
+
+- Lightweight suite: `python -B -m pytest -q backend/tests` in `.venv-backend` — 16 passed, with the existing Starlette TestClient deprecation warning.
+- Artifact-dependent suite: `python -B -m pytest -q -s -rs backend/integration_tests` in the ML environment with the backend packages on `PYTHONPATH`, `HF_HUB_OFFLINE=1`, and `OMP_NUM_THREADS=1` — 4 passed, zero skips. The standalone path used the local ImageNet cache.
+- This verification covers the selected local validation slices and local CPU/CUDA runtimes. Cross-device equivalence, broader dataset coverage, and serving resource benchmarks were outside this regression check.
+
 ## Development Log Template
 
 ### Task ID and Title

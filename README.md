@@ -105,4 +105,17 @@ $env:NEUROVISION_MODEL_DEVICE = 'cpu'
 
 Check readiness from a second terminal using `Invoke-RestMethod http://127.0.0.1:8000/api/v1/ready`. The supported device values are `cpu` (default) and `cuda` when the local ML runtime supports it.
 
+### Baseline regression tests
+
+Run these separately from `backend/tests`. They require the local validation manifest and referenced images and masks, the trusted baseline checkpoint, and cached ImageNet encoder weights for the standalone comparison.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path '.venv-backend/Lib/site-packages').Path
+$env:HF_HUB_OFFLINE = '1'
+$env:OMP_NUM_THREADS = '1'
+.\.venv\Scripts\python.exe -B -m pytest -q -s -rs backend/integration_tests
+```
+
+The suite compares standalone and backend predictions on CPU and on CUDA when available. It reports an explicit CUDA skip when the runtime has no CUDA device.
+
 This project is intended for educational and research purposes and is not validated for clinical use.
