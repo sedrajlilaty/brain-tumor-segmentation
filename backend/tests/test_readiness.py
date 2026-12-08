@@ -3,6 +3,7 @@ from unittest.mock import Mock
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.app.baseline import BASELINE_METADATA
 from backend.app.core.settings import Settings
 
 
@@ -28,15 +29,15 @@ def test_disabled_model_leaves_api_live(app_factory):
 
 def test_model_is_loaded_once_and_released(app_factory, tmp_path):
     checkpoint = tmp_path / "baseline.pth"
-    loader = Mock()
+    loader = Mock(return_value=Mock(epoch=14, threshold=0.5))
     app = app_factory(Settings(checkpoint_path=checkpoint), model_loader=loader)
     with TestClient(app) as client:
         for _ in range(2):
             response = client.get("/api/v1/ready")
             assert response.status_code == 200
             assert response.json() == {"status": "ready"}
-        assert app.state.baseline is loader.return_value
-    assert app.state.baseline is None
+        assert app.state.model_registry.get(BASELINE_METADATA.model_id).instance is loader.return_value
+    assert app.state.model_registry.get(BASELINE_METADATA.model_id).instance is None
     loader.assert_called_once_with(checkpoint, "cpu")
 
 
