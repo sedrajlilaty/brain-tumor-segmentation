@@ -46,16 +46,16 @@ Status: Completed
 - [ ] Structured error handling.
 - [x] API versioning.
 - [x] Baseline model adapter.
-- [ ] Model registry.
+- [x] Model registry (BE-003A).
 - [x] Baseline model lifecycle and readiness.
-- [ ] MRI upload validation.
+- [x] MRI upload validation (BE-003B).
 - [ ] Segmentation inference endpoint.
 - [ ] Quantitative analysis.
 - [ ] Visualization artifact generation.
 - [x] OpenAPI documentation for the API foundation.
 - [x] Automated settings and API foundation tests.
-- [ ] Unit tests.
-- [ ] Integration tests.
+- [x] Registry and upload validation tests.
+- [x] Local CPU/CUDA baseline regression and upload array parity tests.
 
 Acceptance criteria:
 

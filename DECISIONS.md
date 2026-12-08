@@ -177,7 +177,7 @@ Consequences:
 
 ## ADR-010 — Independent AI Model Adapters
 
-Status: Accepted architecture, implementation pending
+Status: Implemented for Baseline V1
 
 Decision:
 
@@ -277,6 +277,14 @@ Consequences:
 - Initial inference may use controlled synchronous execution.
 - Background processing can be introduced when batch workloads justify it.
 - Scalability decisions must be supported by measurements.
+
+## ADR-015 — Bounded Dataset-Compatible TIFF Uploads
+
+Status: Implemented
+
+The validation endpoint accepts a single multipart upload with a configurable file cap and a fixed multipart framing allowance. Count the complete request under that cap before parsing to prevent unbounded parser spooling, including for chunked bodies. Preflight the classic single-page RGB strip layout and verify dimensions, channel count, sample depth, and strip ranges before OpenCV decodes with `IMREAD_UNCHANGED`.
+
+This decision keeps dataset-supported padded final strips and LZW TIFF exports within the API profile. The app buffers a bounded request in memory and uses framework-managed temporary storage only if the multipart spool rolls over. Upstream transport and concurrency limits and native decoder isolation remain deployment concerns. Structural validation cannot verify MRI sequence semantics.
 
 ## ADR Template
 

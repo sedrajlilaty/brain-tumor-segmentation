@@ -4,7 +4,7 @@
 
 Current phase: FastAPI Backend MVP
 
-Next backend increment: continue the Backend MVP roadmap with model registry and MRI upload validation.
+Next backend increment: implement the segmentation inference endpoint after milestone approval.
 
 The machine learning baseline is implemented, trained, evaluated, and validated for its documented research task.
 
@@ -31,7 +31,7 @@ The machine learning baseline is implemented, trained, evaluated, and validated 
 | Inference consistency test | Completed |
 | GitHub repository | Completed |
 | Context engineering | Completed |
-| Backend | BE-001 foundation and BE-002 baseline lifecycle verified |
+| Backend | BE-001 through BE-003B verified |
 | Frontend | Not started |
 | Database | Not started |
 | Public deployment | Not started |
@@ -170,6 +170,16 @@ Three readiness requests per device used one real model load per lifespan. A wea
 - Lightweight suite: `python -B -m pytest -q backend/tests` in `.venv-backend` — 16 passed, with the existing Starlette TestClient deprecation warning.
 - Artifact-dependent suite: `python -B -m pytest -q -s -rs backend/integration_tests` in the ML environment with the backend packages on `PYTHONPATH`, `HF_HUB_OFFLINE=1`, and `OMP_NUM_THREADS=1` — 4 passed, zero skips. The standalone path used the local ImageNet cache.
 - This verification covers the selected local validation slices and local CPU/CUDA runtimes. Cross-device equivalence, broader dataset coverage, and serving resource benchmarks were outside this regression check.
+
+### BE-003A and BE-003B — Model Registry and MRI Upload Validation
+
+Completed on 2026-12-08. The backend now exposes `GET /api/v1/models` and `POST /api/v1/segmentation/validate`. Both endpoints are documented in OpenAPI. The registry owns the baseline instance and keeps model listing and readiness aligned. The upload endpoint validates TIFF structure and decoded content before any future inference use. Added `python-multipart==0.0.34`, `opencv-python==5.1.0.95`, and `numpy==2.5.5` to the backend runtime dependencies.
+
+- Before editing, `python -B -m pytest -q backend/tests` passed 16 tests. After implementation, the lightweight suite passed 35 tests with the existing Starlette TestClient deprecation warning. `python -m pip check` found no broken requirements.
+- `python -B -m pytest -q -s -rs --tb=short backend/integration_tests` passed 4 tests with zero skips in the local ML runtime. All six validation images decoded to exactly the same arrays as in the standalone predictor on CPU and CUDA. Within each device the maximum probability difference was 0.0 for every sample, and preprocessed tensors, masks, counts, and overlays matched. The TIFF header audit accepted all 3929 local dataset images and the largest file was 203102 bytes.
+- Local Uvicorn with the trusted CPU checkpoint returned HTTP 200 for health, readiness, models, Swagger UI, OpenAPI, and a valid upload. Rejected uploads returned 400 (empty), 413 (too large), 415 (wrong format), and 422 (wrong channel count). The verification server was stopped.
+- Live `origin/main` matched the local tracking ref at `9e9f528` and includes the DOC-001, BE-001, and BE-002 commits. The pre-existing evaluation notebook modification was preserved.
+- The TIFF profile and application-level resource limits are documented in the README. The next milestone is segmentation inference. Public serving resource benchmarks and transport limits remain pending.
 
 ## Development Log Template
 

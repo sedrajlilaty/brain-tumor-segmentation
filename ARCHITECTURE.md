@@ -10,11 +10,15 @@ The API entry point is `backend.app.main:app`. The application factory accepts e
 
 ## Model integration
 
-Each model will have an independent adapter with a documented input contract, preprocessing, output schema, and model version. A model registry will map versioned model identifiers to their adapters and managed lifecycle. The baseline adapter reuses `BrainTumorPredictor` and preserve the validated input and threshold behavior.
+The in-memory model registry indexes typed adapters by model ID and owns their loaded instances. The baseline adapter declares immutable metadata and reuses `BrainTumorPredictor`. The FastAPI lifespan loads an optional trusted checkpoint once per worker, checks epoch and threshold, and releases the registry instance on shutdown. The backend still initializes the architecture without ImageNet downloads. The standalone predictor retains its original defaults.
 
-BE-002 loads an optional server-configured checkpoint once per worker during the FastAPI lifespan. The adapter reuses the predictor and lets checkpoint weights provide the encoder initialization. The standalone predictor still defaults to ImageNet initialization.
+`GET /api/v1/models` describes registered models, including unavailable entries. `GET /api/v1/ready` reads readiness from the baseline entry and returns 503 when it is unloaded. Model initialization errors are logged server-side. Liveness remains independent of model readiness. Future inference should run outside the event loop with concurrency bounded by measured resources.
 
-`GET /api/v1/ready` reports whether the configured model loaded. With a missing configuration or load failure, readiness returns 503 and API liveness remains available. Model initialization errors are logged server-side. Future inference should run outside the event loop with concurrency bounded by measured resources.
+## MRI upload validation
+
+`POST /api/v1/segmentation/validate` buffers and counts a bounded multipart body before handing it to Starlette's multipart parser. The parser accepts one upload and closes the framework-managed spool after reading, including parser failure paths. The endpoint passes bytes to the reusable TIFF validator on a worker thread. The validator checks the TIFF header, directory, strip layout and byte ranges, and expected dimensions, samples and dtype before native decoding. It checks the resulting array again with the registry's baseline input contract. OpenCV `IMREAD_UNCHANGED` preserves the channel order used by the standalone predictor. The endpoint returns structural metadata without performing inference.
+
+The per-file default is 512 KiB and the request limit adds 64 KiB for multipart framing. This application-level cap does not cover upstream buffering, aggregate memory across requests, native decoder isolation, or connection timeouts. The upload flow uses no user-provided filenames for I/O and stores no uploaded MRI files as application artifacts. TIFF structure cannot establish the meaning or order of MRI sequences. See the [README](README.md) for response and error details.
 
 ## Planned persistence
 
@@ -22,4 +26,4 @@ PostgreSQL will store case and analysis metadata, model versions, and controlled
 
 ## Implementation sequence
 
-Deliver API foundation, model lifecycle and readiness, then upload validation and segmentation. Add frontend, persistence, and public deployment in separate increments. Benchmark CPU latency, memory, and cold starts before choosing worker counts or hosting. The existing Windows/CUDA research requirements are separate from backend runtime dependencies.
+The API foundation, model lifecycle, registry, and upload validation are implemented. Deliver segmentation inference next. Add frontend, persistence, and public deployment in separate increments. Benchmark CPU latency, memory, and cold starts before choosing worker counts or hosting. The existing Windows/CUDA research requirements are separate from backend runtime dependencies.

@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from .health import router as health_router
 from .models import router as models_router
+from .validation import router as validation_router
 from .readiness import router as readiness_router
 
 router = APIRouter(prefix="/api/v1")

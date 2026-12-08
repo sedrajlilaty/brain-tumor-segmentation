@@ -11,9 +11,10 @@ import numpy as np
 import pytest
 import torch
 
-from backend.app.baseline import load_baseline
+from backend.app.baseline import BASELINE_METADATA, load_baseline
 from backend.app.core.settings import Settings
 from backend.app.main import create_app
+from backend.app.mri_input import decode_mri_tiff
 from config import EXPERIMENT_NAME, MANIFEST_PATH, MODELS_DIR, PROJECT_ROOT
 from predict import BrainTumorPredictor
 
@@ -90,13 +91,18 @@ def test_prediction_parity_and_real_lifespan(device, validation_samples):
 
     settings = Settings(environment="test", checkpoint_path=CHECKPOINT, model_device=device)
     app = create_app(settings, model_loader=offline_loader)
+    entry = app.state.model_registry.get(BASELINE_METADATA.model_id)
     with TestClient(app) as client:
         for _ in range(3):
             response = client.get("/api/v1/ready")
             assert response.status_code == 200 and response.json() == {"status": "ready"}
         assert client.get("/api/v1/health").json() == {"status": "ok"}
         assert loads == 1
-        backend = app.state.baseline
+        backend = entry.instance
+        metadata = client.get("/api/v1/models").json()[0]
+        assert metadata["status"] == "ready"
+        assert metadata["checkpoint_epoch"] == backend.epoch
+        assert metadata["threshold"] == backend.threshold
         owned_model = weakref.ref(backend)
         assert backend.device == standalone.device
         assert backend.epoch == standalone.epoch == 14
@@ -106,7 +112,9 @@ def test_prediction_parity_and_real_lifespan(device, validation_samples):
             counts = []
             for path in paths:
                 assert path.is_file(), "A validation image is missing"
-                _, old_tensor = standalone.preprocess(path)
+                original, old_tensor = standalone.preprocess(path)
+                uploaded = decode_mri_tiff(path.read_bytes(), settings.max_upload_bytes)
+                np.testing.assert_array_equal(uploaded, original)
                 _, new_tensor = backend.preprocess(path)
                 torch.testing.assert_close(old_tensor, new_tensor, rtol=0, atol=0)
                 old = standalone.predict(path)
@@ -126,7 +134,7 @@ def test_prediction_parity_and_real_lifespan(device, validation_samples):
             label = "reference-positive" if positive else "reference-negative"
             print(f"{device} {label}: max abs probability differences={differences}, positive pixels={counts}")
         del backend
-    assert app.state.baseline is None
+    assert app.state.model_registry.get(BASELINE_METADATA.model_id).instance is None
     assert owned_model() is None
     assert loads == 1
 
@@ -140,4 +148,4 @@ def test_invalid_checkpoint_keeps_api_live(tmp_path):
         assert response.status_code == 503
         assert response.json() == {"status": "not_ready"}
         assert client.get("/api/v1/health").status_code == 200
-    assert app.state.baseline is None
+    assert app.state.model_registry.get(BASELINE_METADATA.model_id).instance is None

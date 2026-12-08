@@ -2,7 +2,10 @@ import os
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+
+DEFAULT_MAX_UPLOAD_BYTES = 512 * 1024
 
 
 class Settings(BaseModel):
@@ -10,6 +13,7 @@ class Settings(BaseModel):
 
     environment: Literal["development", "test", "production"] = "development"
     checkpoint_path: Path | None = None
+    max_upload_bytes: int = Field(default=DEFAULT_MAX_UPLOAD_BYTES, gt=0)
     model_device: Literal["cpu", "cuda"] = "cpu"
 
     @classmethod
@@ -18,6 +22,7 @@ class Settings(BaseModel):
             {
                 "environment": os.environ.get("NEUROVISION_ENV", "development"),
                 "checkpoint_path": os.environ.get("NEUROVISION_CHECKPOINT") or None,
+                "max_upload_bytes": os.environ.get("NEUROVISION_MAX_UPLOAD_BYTES", DEFAULT_MAX_UPLOAD_BYTES),
                 "model_device": os.environ.get("NEUROVISION_MODEL_DEVICE", "cpu"),
             }
         )
