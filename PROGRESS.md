@@ -4,7 +4,7 @@
 
 Current phase: FastAPI Backend MVP
 
-Next backend increment: implement baseline model lifecycle and readiness.
+Next backend increment: continue the Backend MVP roadmap with model registry and MRI upload validation.
 
 The machine learning baseline is implemented, trained, evaluated, and validated for its documented research task.
 
@@ -31,7 +31,7 @@ The machine learning baseline is implemented, trained, evaluated, and validated 
 | Inference consistency test | Completed |
 | GitHub repository | Completed |
 | Context engineering | Completed |
-| Backend | BE-001 foundation verified |
+| Backend | BE-001 foundation and BE-002 baseline lifecycle verified |
 | Frontend | Not started |
 | Database | Not started |
 | Public deployment | Not started |
@@ -127,7 +127,7 @@ Acceptance criteria:
 - Spatial metadata is insufficient for validated physical volume measurements.
 - Free hosting feasibility has not been benchmarked.
 - The current inference consistency test covers one sample.
-- The standalone predictor defaults to ImageNet initialization.
+- The standalone predictor defaults to ImageNet initialization. The backend adapter was verified against the local checkpoint with outbound socket connections blocked during model loading.
 - Portable serving dependencies and CPU latency, RAM/VRAM, and cold-start benchmarks remain pending.
 
 ## Development Log
@@ -144,6 +144,15 @@ Completed on 2026-12-08. The separate backend package provides validated environ
 - `python -B -m pytest -q backend/tests` passed 11 tests, including invalid environment values and startup with ML imports blocked in a directory containing only the backend package. Starlette emitted one deprecation warning about HTTPX with TestClient.
 - Uvicorn was started on `127.0.0.1:8000`. PowerShell HTTP checks returned 200 for `/api/v1/health`, `/docs`, and `/openapi.json`. The health response was `{"status":"ok"}`, Swagger UI HTML was served, and the OpenAPI schema contained `GET /api/v1/health`. The verification listener was stopped.
 - Reviewed the Git diff and confirmed that the ML modules and root requirements have no changes. The pre-existing evaluation notebook change was preserved.
+
+### BE-002 — Baseline Model Lifecycle and Readiness
+
+Completed on 2026-12-08. FastAPI lifespan optionally loads the trusted local baseline checkpoint once per worker and releases the predictor reference on shutdown. Readiness reports HTTP 200 after loading or HTTP 503 when disabled or unavailable. Liveness stays available on a model load failure.
+
+- The serving adapter initializes the existing model architecture without ImageNet downloads and uses the complete checkpoint. The existing training and standalone prediction defaults, preprocessing, and segmentation threshold behavior are preserved.
+- `python -B -m pytest -q backend/tests` passed 16 tests in the isolated backend environment, with the existing Starlette TestClient deprecation warning.
+- A separate process with `HF_HUB_OFFLINE=1` and connections blocked in the loader successfully loaded the local best checkpoint on CPU via the real FastAPI lifespan. Health and readiness returned HTTP 200 through TestClient. Epoch 14 and threshold 0.5 matched the baseline, and a synthetic forward returned finite logits of shape `[1, 1, 256, 256]`.
+- Model registry, uploads, serving resource benchmarks, and deployment packaging remain pending.
 
 ## Development Log Template
 

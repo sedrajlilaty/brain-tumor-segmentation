@@ -45,9 +45,9 @@ Status: Completed
 - [x] Health endpoint.
 - [ ] Structured error handling.
 - [x] API versioning.
-- [ ] Baseline model adapter.
+- [x] Baseline model adapter.
 - [ ] Model registry.
-- [ ] Baseline model lifecycle and readiness.
+- [x] Baseline model lifecycle and readiness.
 - [ ] MRI upload validation.
 - [ ] Segmentation inference endpoint.
 - [ ] Quantitative analysis.

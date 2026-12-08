@@ -136,7 +136,7 @@ Rationale:
 
 Consequences:
 
-- BE-001 provides API liveness under a fixed versioned prefix.
+- BE-001 provides API liveness under a fixed versioned prefix. BE-002 loads the optional baseline checkpoint once per worker and exposes model readiness separately.
 - Blocking inference must be managed appropriately.
 - Model memory and process concurrency require careful configuration.
 

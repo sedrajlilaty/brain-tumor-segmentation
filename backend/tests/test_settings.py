@@ -20,3 +20,10 @@ def test_invalid_environment(monkeypatch, environment):
     monkeypatch.setenv("NEUROVISION_ENV", environment)
     with pytest.raises(ValidationError, match="environment"):
         Settings.from_environment()
+
+
+def test_invalid_model_device(monkeypatch):
+    monkeypatch.setenv("NEUROVISION_ENV", "test")
+    monkeypatch.setenv("NEUROVISION_MODEL_DEVICE", "gpu")
+    with pytest.raises(ValidationError, match="model_device"):
+        Settings.from_environment()

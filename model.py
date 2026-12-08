@@ -8,11 +8,11 @@ from config import (
 )
 
 
-def build_model():
+def build_model(*, encoder_weights=ENCODER_WEIGHTS):
 
     model = smp.Unet(
         encoder_name=ENCODER_NAME,
-        encoder_weights=ENCODER_WEIGHTS,
+        encoder_weights=encoder_weights,
         in_channels=IN_CHANNELS,
         classes=NUM_CLASSES,
         activation=None

@@ -90,4 +90,19 @@ Invoke-RestMethod http://127.0.0.1:8000/openapi.json
 
 `NEUROVISION_ENV` accepts `development` (default), `test`, or `production`. The health endpoint returns `{"status":"ok"}` for API liveness.
 
+### Optional baseline model readiness
+
+`GET /api/v1/ready` returns HTTP 200 with `{"status":"ready"}` after the model loads, or HTTP 503 with `{"status":"not_ready"}` when the model is unconfigured or unavailable. Each worker loads the checkpoint once at startup. Configure only a trusted local checkpoint.
+
+For local development with both existing virtual environments, run in a fresh PowerShell terminal from the repository root. This exposes the backend packages to the existing ML interpreter for this terminal session without installing packages into the ML environment.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path '.venv-backend/Lib/site-packages').Path
+$env:NEUROVISION_CHECKPOINT = (Resolve-Path 'models/baseline_resnet18_v1/best_model.pth').Path
+$env:NEUROVISION_MODEL_DEVICE = 'cpu'
+.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+```
+
+Check readiness from a second terminal using `Invoke-RestMethod http://127.0.0.1:8000/api/v1/ready`. The supported device values are `cpu` (default) and `cuda` when the local ML runtime supports it.
+
 This project is intended for educational and research purposes and is not validated for clinical use.

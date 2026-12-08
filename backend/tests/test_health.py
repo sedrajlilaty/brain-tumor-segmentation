@@ -12,6 +12,8 @@ from backend.app.core.settings import Settings
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setenv("NEUROVISION_ENV", "test")
+    monkeypatch.delenv("NEUROVISION_CHECKPOINT", raising=False)
+    monkeypatch.delenv("NEUROVISION_MODEL_DEVICE", raising=False)
     from backend.app.main import create_app
 
     with TestClient(create_app(Settings(environment="test"))) as test_client:
@@ -47,6 +49,8 @@ def test_startup_without_ml(monkeypatch, tmp_path):
     copytree(backend / "app", tmp_path / "backend" / "app")
     (tmp_path / "backend" / "__init__.py").touch()
     monkeypatch.setenv("NEUROVISION_ENV", "test")
+    monkeypatch.delenv("NEUROVISION_CHECKPOINT", raising=False)
+    monkeypatch.delenv("NEUROVISION_MODEL_DEVICE", raising=False)
     monkeypatch.delenv("PYTHONPATH", raising=False)
     subprocess.run(
         [sys.executable, "-B", "-c", """

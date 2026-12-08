@@ -8,9 +8,13 @@ NeuroVision AI uses a modular monolith for educational and research workflows. T
 
 The API entry point is `backend.app.main:app`. The application factory accepts explicit settings for isolated tests. Environment configuration is validated when the application is constructed. The API prefix is fixed at `/api/v1`. The health endpoint reports API liveness. FastAPI provides OpenAPI and Swagger UI. The foundation starts independently of ML libraries and artifacts.
 
-## Planned model integration
+## Model integration
 
-Each model will have an independent adapter with a documented input contract, preprocessing, output schema, and model version. A model registry will map versioned model identifiers to their adapters and managed lifecycle. The baseline adapter will reuse `BrainTumorPredictor` and preserve the validated input and threshold behavior.
+Each model will have an independent adapter with a documented input contract, preprocessing, output schema, and model version. A model registry will map versioned model identifiers to their adapters and managed lifecycle. The baseline adapter reuses `BrainTumorPredictor` and preserve the validated input and threshold behavior.
+
+BE-002 loads an optional server-configured checkpoint once per worker during the FastAPI lifespan. The adapter reuses the predictor and lets checkpoint weights provide the encoder initialization. The standalone predictor still defaults to ImageNet initialization.
+
+`GET /api/v1/ready` reports whether the configured model loaded. With a missing configuration or load failure, readiness returns 503 and API liveness remains available. Model initialization errors are logged server-side. Future inference should run outside the event loop with concurrency bounded by measured resources.
 
 ## Planned persistence
 

@@ -22,7 +22,7 @@ from model import build_model
 
 class BrainTumorPredictor:
 
-    def __init__(self, checkpoint_path, device=DEVICE):
+    def __init__(self, checkpoint_path, device=DEVICE, *, model_factory=build_model):
 
         self.device = torch.device(device)
         self.checkpoint_path = Path(checkpoint_path)
@@ -36,7 +36,7 @@ class BrainTumorPredictor:
             weights_only=True
         )
 
-        self.model = build_model()
+        self.model = model_factory()
 
         self.model.load_state_dict(
             checkpoint["model_state_dict"]

@@ -279,10 +279,10 @@ Completed:
 - Single-sample inference consistency validation.
 
 - FastAPI foundation.
+- Baseline model lifecycle and readiness.
 
 Next:
 
-- Baseline model lifecycle and readiness.
 - Model registry.
 - MRI upload validation and segmentation API.
 - React frontend.
@@ -305,7 +305,7 @@ Each additional AI task requires suitable data, independent evaluation, and a do
 ## Known Limitations
 
 - The baseline uses 2D slices independently.
-- The standalone predictor defaults to ImageNet initialization before loading the checkpoint and may need a populated cache for offline use.
+- The standalone predictor defaults to ImageNet initialization before loading the checkpoint and may need a populated cache for offline use. The backend adapter initializes the same architecture without pretrained downloads before applying the complete checkpoint.
 - The root dependency freeze includes Windows/CUDA and notebook packages. A portable serving environment and CPU latency, RAM/VRAM, and cold-start benchmarks remain pending.
 - The model misses some reference-positive slices completely.
 - MRI-specific normalization has not been optimized.
