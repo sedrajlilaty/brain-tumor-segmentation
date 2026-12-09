@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 import logging
@@ -50,6 +51,7 @@ def create_app(
         description="API for educational and research use.",
         lifespan=lifespan,
     )
+    application.state.prediction_capacity = asyncio.Semaphore(settings.max_concurrent_predictions)
     application.state.settings = settings
     application.state.model_registry = registry
     application.include_router(router)

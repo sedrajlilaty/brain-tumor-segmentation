@@ -1,5 +1,6 @@
 """Run explicitly with the local ML environment and trusted baseline artifacts."""
 
+from base64 import b64decode
 import csv
 from pathlib import Path
 from unittest.mock import patch
@@ -11,12 +12,17 @@ import numpy as np
 import pytest
 import torch
 
+from backend.app.analysis import analyze_mask
 from backend.app.baseline import BASELINE_METADATA, load_baseline
 from backend.app.core.settings import Settings
 from backend.app.main import create_app
-from backend.app.mri_input import decode_mri_tiff
 from config import EXPERIMENT_NAME, MANIFEST_PATH, MODELS_DIR, PROJECT_ROOT
 from predict import BrainTumorPredictor
+
+def decode_png(blob):
+    data = np.frombuffer(b64decode(blob["data"], validate=True), dtype=np.uint8)
+    return cv2.imdecode(data, cv2.IMREAD_UNCHANGED)
+
 
 CHECKPOINT = MODELS_DIR / EXPERIMENT_NAME / "best_model.pth"
 SAMPLES_PER_CLASS = 3
@@ -107,18 +113,31 @@ def test_prediction_parity_and_real_lifespan(device, validation_samples):
         assert backend.device == standalone.device
         assert backend.epoch == standalone.epoch == 14
         assert backend.threshold == standalone.threshold == 0.5
+        baseline_predict_tensor = BrainTumorPredictor._predict_tensor
         for positive, paths in validation_samples.items():
             differences = []
             counts = []
             for path in paths:
                 assert path.is_file(), "A validation image is missing"
                 original, old_tensor = standalone.preprocess(path)
-                uploaded = decode_mri_tiff(path.read_bytes(), settings.max_upload_bytes)
-                np.testing.assert_array_equal(uploaded, original)
-                _, new_tensor = backend.preprocess(path)
-                torch.testing.assert_close(old_tensor, new_tensor, rtol=0, atol=0)
                 old = standalone.predict(path)
-                new = backend.predict(path)
+                captured = {}
+
+                def capture_output(predictor, image, tensor):
+                    result = baseline_predict_tensor(predictor, image, tensor)
+                    captured.update(result, tensor=tensor)
+                    return result
+
+                with patch.object(BrainTumorPredictor, "_predict_tensor", capture_output):
+                    response = client.post(
+                        "/api/v1/segmentation/predict",
+                        files={"file": ("validation.tiff", path.read_bytes(), "image/tiff")},
+                    )
+                assert response.status_code == 200
+                payload = response.json()
+                new = captured
+                np.testing.assert_array_equal(new["image"], original)
+                torch.testing.assert_close(old_tensor, new["tensor"], rtol=0, atol=0)
                 previous_scores = old["probability_map"]
                 current_scores = new["probability_map"]
                 differences.append(float(np.max(np.abs(previous_scores - current_scores))))
@@ -128,9 +147,14 @@ def test_prediction_parity_and_real_lifespan(device, validation_samples):
                 assert new["positive_pixels"] == old["positive_pixels"]
                 counts.append(new["positive_pixels"])
                 np.testing.assert_array_equal(
-                    backend.create_overlay(new["image"], new["mask"]),
+                    decode_png(payload["overlay_image"]),
                     standalone.create_overlay(old["image"], old["mask"]),
                 )
+                np.testing.assert_array_equal(decode_png(payload["binary_mask"]), old["mask"])
+                np.testing.assert_array_equal(decode_png(payload["flair_image"]), original[:, :, 1])
+                analysis = payload["quantitative_analysis"]
+                assert analysis == analyze_mask(old["mask"], previous_scores).model_dump()
+                assert analysis["positive_pixels"] == old["positive_pixels"]
             label = "reference-positive" if positive else "reference-negative"
             print(f"{device} {label}: max abs probability differences={differences}, positive pixels={counts}")
         del backend
@@ -149,3 +173,17 @@ def test_invalid_checkpoint_keeps_api_live(tmp_path):
         assert response.json() == {"status": "not_ready"}
         assert client.get("/api/v1/health").status_code == 200
     assert app.state.model_registry.get(BASELINE_METADATA.model_id).instance is None
+
+
+@pytest.mark.parametrize("logit", [float("nan"), float("inf"), -float("inf")])
+def test_predictor_rejects_nonfinite_logits(logit):
+    predictor = BrainTumorPredictor.__new__(BrainTumorPredictor)
+    predictor.device = torch.device("cpu")
+
+    def bad_model(tensor):
+        assert torch.is_inference_mode_enabled()
+        return torch.full((1, 1, 256, 256), logit, device=tensor.device)
+
+    predictor.model = bad_model
+    with pytest.raises(RuntimeError, match="Non-finite model logits"):
+        predictor.predict_array(np.zeros((256, 256, 3), dtype=np.uint8))

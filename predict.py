@@ -71,6 +71,9 @@ class BrainTumorPredictor:
         if image is None:
             raise ValueError("Failed to read image")
 
+        return image, self.preprocess_array(image)
+
+    def preprocess_array(self, image: np.ndarray) -> torch.Tensor:
         expected_shape = (
             IMAGE_HEIGHT,
             IMAGE_WIDTH,
@@ -98,14 +101,24 @@ class BrainTumorPredictor:
 
         tensor = tensor.to(self.device)
 
-        return image, tensor
+        return tensor
 
     @torch.inference_mode()
     def predict(self, image_path):
 
         original_image, tensor = self.preprocess(image_path)
 
+        return self._predict_tensor(original_image, tensor)
+
+    @torch.inference_mode()
+    def predict_array(self, image: np.ndarray) -> dict:
+        return self._predict_tensor(image, self.preprocess_array(image))
+
+    def _predict_tensor(self, original_image: np.ndarray, tensor: torch.Tensor) -> dict:
         logits = self.model(tensor)
+
+        if not torch.isfinite(logits).all().item():
+            raise RuntimeError("Non-finite model logits")
 
         probabilities = torch.sigmoid(logits)
 
