@@ -2,9 +2,9 @@
 
 ## Current Status
 
-Current phase: FastAPI Backend MVP
+Current phase: Frontend FE-001
 
-Next backend increment: implement the segmentation inference endpoint after milestone approval.
+Next frontend increment: application routing and API integration.
 
 The machine learning baseline is implemented, trained, evaluated, and validated for its documented research task.
 
@@ -32,7 +32,7 @@ The machine learning baseline is implemented, trained, evaluated, and validated 
 | GitHub repository | Completed |
 | Context engineering | Completed |
 | Backend | BE-001 through BE-003B verified |
-| Frontend | Not started |
+| Frontend | FE-000 and FE-000R approved and complete |
 | Database | Not started |
 | Public deployment | Not started |
 | Additional AI models | Not started |
@@ -180,6 +180,69 @@ Completed on 2026-12-08. The backend now exposes `GET /api/v1/models` and `POST 
 - Local Uvicorn with the trusted CPU checkpoint returned HTTP 200 for health, readiness, models, Swagger UI, OpenAPI, and a valid upload. Rejected uploads returned 400 (empty), 413 (too large), 415 (wrong format), and 422 (wrong channel count). The verification server was stopped.
 - Live `origin/main` matched the local tracking ref at `9e9f528` and includes the DOC-001, BE-001, and BE-002 commits. The pre-existing evaluation notebook modification was preserved.
 - The TIFF profile and application-level resource limits are documented in the README. The next milestone is segmentation inference. Public serving resource benchmarks and transport limits remain pending.
+
+### FE-000 — The Neural Observatory
+
+Implemented on 2026-12-09 in `frontend/`. The Obsidian & Jade landing uses a viewport-loaded cortical viewer and four editorial chapters. Workspace links open an in-page preview. MRI upload, analysis, and backend integration belong to later frontend milestones. [Design specification](DESIGN_SYSTEM.md).
+
+The viewer uses the two Nilearn-distributed FreeSurfer fsaverage5 pial surfaces. The GLB weighs 492,788 bytes for 40,960 triangles. The static WebP weighs 33,538 bytes. The production entry JavaScript and lazy scene JavaScript weigh 204,688 and 1,038,811 bytes before HTTP compression. The mesh and its illustration are distributed with the upstream FreeSurfer agreement and source checksums. [Anatomy credits](frontend/public/anatomy/NOTICE.txt).
+
+TypeScript checking and the Vite production build passed. Playwright in local headless Chrome verified the desktop, tablet, and mobile layouts, keyboard orbit, click-to-focus, reset, touchscreen pinch, fullscreen, spotlight activation, workspace navigation, reduced motion, and a failed mesh request. WebGL-disabled Chrome displayed the static poster.
+
+| Chrome profile | Canvas ready from navigation | Median WebGL frame interval | 95th percentile |
+| --- | ---: | ---: | ---: |
+| Desktop 1440 × 900 | 1,682 ms | 8.3 ms | 8.7 ms |
+| Tablet 820 × 1180 | 871 ms | 8.3 ms | 8.4 ms |
+| Mobile 390 × 844 | 889 ms | 8.3 ms | 8.6 ms |
+| Desktop with 4× CPU throttle | — | 8.3 ms | 8.4 ms |
+
+The browser check samples 65 intervals between animation frames with WebGL draw submissions. These localhost measurements capture browser scheduling and submission cadence on headless Chrome with an AMD Radeon D3D11 renderer. Tablet and mobile sizes are emulated, and physical device performance, network delivery, and GPU execution time remain unmeasured. The throttled sample stayed at its 1.5 render scale.
+
+Review screenshots and recordings are stored locally.
+
+#### Dependency and license verification
+
+On Node.js 24.20.0 and npm 11.19.0 for Windows, the official registry returned a successful ping. npm generated a version 3 lockfile in an empty directory. Its 201 package records have official registry URLs and SHA-512 integrity values. The browser-only `npm ci --legacy-peer-deps` workflow skips automatic peer installation and includes the platform-specific optional build binaries. The final clean install added 151 packages and reported zero known vulnerabilities. TypeScript, ESLint, Vite, the Playwright production checks, and `npm ls --all` passed from that installation. The production brain submitted WebGL draws at all three test viewport sizes. [Lockfile](frontend/package-lock.json).
+
+npm reports an ESLint 9 deprecation and an esbuild lifecycle policy warning. The platform-specific package supplied the esbuild binary used by the successful build. Vite also reports the size of the lazy scene chunk at approximately 1.04 MB before compression and 295 kB gzip.
+
+The two downloaded Nilearn surfaces matched the recorded SHA-256 values, and the preparation script reproduced the shipped GLB byte for byte. The bundled FreeSurfer license matched the upstream file. The GLB and WebP are labeled as derivatives and carry the asset notice and Part B terms in the distribution. [Anatomy notice](frontend/public/anatomy/NOTICE.txt).
+
+FE-000 visual approval completed on 2026-12-09.
+
+### FE-000R — Premium visual refinement
+
+The opening stages the larger satin-lit fsaverage5 cortex directly on the atmospheric background. Discovery uses a scroll-linked turn and close-up within the desktop sticky stage. Intelligence includes a synthetic slice comparison, and Workspace includes a research concept preview with the same illustration. The existing mesh, poster, and license files ship with the production build. The synthetic assets come from `frontend/verification/prepare-synthetic-slice.py`.
+
+Neural Awakening uses a cached dormant Canvas 2D layer, a seeded graph of curved fibers, proximity highlights, bounded moving pulses, and a local background-click ripple. Touch and reduced-motion profiles show static artwork. The field stops on viewport exit and document hiding, and the existing brain controls stay available.
+
+The baseline and refined production builds were sampled on localhost in headless Chrome on Windows. The samples cover 65 animation-frame intervals that had WebGL draw submissions. They represent browser scheduling and submission cadence. Tablet and mobile profiles are emulated.
+
+| Profile | Ready before | Ready after | Median / p95 before | Median / p95 after |
+| --- | ---: | ---: | ---: | ---: |
+| Desktop, dormant field | 1,547 ms | 1,488 ms | 8.3 / 8.6 ms | 8.3 / 8.6 ms |
+| Desktop, active field | 1,547 ms baseline | 1,488 ms initial load | 8.3 / 8.6 ms baseline | 8.3 / 8.6 ms |
+| Tablet | 909 ms | 887 ms | 8.3 / 8.7 ms | 8.3 / 8.7 ms |
+| Mobile | 823 ms | 864 ms | 8.3 / 8.6 ms | 8.3 / 8.7 ms |
+| 4× desktop CPU throttle | — | — | 8.3 / 8.4 ms | 8.3 / 8.4 ms |
+
+Initial JavaScript went from 203.34 kB to 210.28 kB before compression and from 64.26 kB to 67.09 kB gzip. The lazy scene remains 1,040.63 kB before compression, or 295.26 kB gzip in the refined build. Vite still flags that chunk. The cortical GLB is 492,788 bytes, the fallback WebP is 33,538 bytes, and the two synthetic illustrations total 58,074 bytes.
+
+The lockfile is byte-identical to the accepted FE-000 lockfile. The previous clean install passed with `--legacy-peer-deps`, and an empty isolated directory also installed the same 151 packages with plain `npm ci` using the official tarball cache. npm's dependency inventory reported a valid tree. TypeScript, ESLint, Vite, and the production Playwright checks passed. New verification covers proximity activation, rendered pulse motion, static touch and reduced-motion behavior, offscreen deactivation, and keyboard input on the teaching comparison.
+
+Viewport screenshots and recordings are stored locally. FE-000R visual approval completed on 2026-12-09.
+
+### FE-000R — Tablet responsive layout fix
+
+Tablet portrait stacks the editorial copy above a dedicated brain stage. Tablet landscape uses separate columns for the copy and stage. The full-bleed background continues behind both. Tablet controls have a 44 × 44 CSS pixel minimum, and the tablet layout removes the desktop sticky spacer beneath the stage.
+
+The tablet fit derives from the cortical vertices' centered bounding sphere and the actual canvas aspect ratio. It keeps the default silhouette within the viewport across orbit angles and bounds automatic scroll zoom. Explicit focus and zoom retain a closer view. The responsive overrides apply from above 740 through 1100 CSS pixels.
+
+The Playwright viewport matrix covers 768 × 1024, 820 × 1180, 1024 × 768, 1024 × 1366, 1280 × 800, 1440 × 900 and 390 × 844. The test measures the rendered silhouette against the canvas bounds and arrival text, checks idle framing and horizontal overflow, and exercises tablet touch focus, reset, quarter-turn poses and an in-session portrait-to-landscape resize. Chrome touch emulation covers the target sizes.
+
+`npm.cmd --prefix frontend run lint`, `npm.cmd --prefix frontend run build` (including TypeScript), and `node frontend/verification/check.mjs --tablet-captures` all passed. The existing Vite size warning for the lazy scene remains. The dependency lockfile is byte-identical to the accepted lockfile.
+
+Tablet viewport captures are stored locally. Final tablet visual approval completed on 2026-12-09.
 
 ## Development Log Template
 

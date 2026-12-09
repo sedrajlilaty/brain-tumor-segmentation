@@ -65,7 +65,9 @@ Invalid files must produce controlled error responses.
 
 ## Phase 3 — Frontend MVP
 
-- [ ] React and TypeScript setup.
+- [x] React and TypeScript setup.
+- [x] FE-000 Neural Observatory landing.
+- [x] FE-000R visual refinement, Neural Awakening, and tablet layout.
 - [ ] Application layout.
 - [ ] Dashboard.
 - [ ] MRI upload interface.

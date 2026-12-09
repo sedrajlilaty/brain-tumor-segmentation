@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.npm-cache/
+.source-*
+
+verification/*.png
+verification/*.webm
+verification/measurements.json
+verification/fe-000r/
+verification/fe-001/

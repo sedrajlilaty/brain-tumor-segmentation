@@ -1,0 +1,35 @@
+NeuroVision Neural Observatory - anatomy attribution
+
+All or portions of this licensed product (such portions are the "Software")
+have been obtained under license from The General Hospital Corporation
+"MGH" and are subject to the following terms and conditions:
+
+See Part B of the accompanying unmodified FreeSurfer-LICENSE.txt.
+
+This modified asset uses the two pial surfaces of the FreeSurfer
+fsaverage5 cortical reference template provided by Nilearn. NeuroVision
+converted the GIFTI surfaces to binary glTF with 16-bit triangle indices,
+computes smooth vertex normals at runtime, and lights the surfaces
+illustratively. The WebP is a rendering of the same derivative.
+
+Keep this notice and the accompanying FreeSurfer agreement with brain.glb
+and brain.webp when redistributing either asset, including standalone
+copies. Preserve attribution, identify modifications, and include the
+terms in accompanying user documentation. The grant covers MGH's rights.
+Third-party rights and endorsement are governed by Part B.
+
+Source surfaces:
+https://github.com/nilearn/nilearn/tree/main/nilearn/datasets/data/fsaverage5
+
+Verified source SHA-256 values:
+  pial_left.gii.gz:  1e76fe43ac194c15fd272643f7ae7995621e2a496b3102b2d6175f0f8e6d7fc8
+  pial_right.gii.gz: fdfae008bc10acf7cba82737ea5db9a7298948c41884a2d3330a785783a60a91
+
+FreeSurfer license:
+https://github.com/freesurfer/freesurfer/blob/dev/LICENSE.txt
+Cortical reference method: Fischl B, Sereno MI, Tootell RBH, Dale AM.
+Human Brain Mapping 8(4):272-284 (1999).
+
+Generic educational cortical anatomy. No patient inputs, deep structures,
+tractography, clinical interpretation, or physical measurements are
+represented by this viewer.

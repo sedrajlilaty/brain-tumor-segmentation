@@ -20,6 +20,10 @@ The in-memory model registry indexes typed adapters by model ID and owns their l
 
 The per-file default is 512 KiB and the request limit adds 64 KiB for multipart framing. This application-level cap does not cover upstream buffering, aggregate memory across requests, native decoder isolation, or connection timeouts. The upload flow uses no user-provided filenames for I/O and stores no uploaded MRI files as application artifacts. TIFF structure cannot establish the meaning or order of MRI sequences. See the [README](README.md) for response and error details.
 
+## FE-000 landing
+
+The Vite frontend in `frontend/` serves a standalone editorial landing page and workspace preview. Its anatomy module loads separately on viewport entry and renders generic reference geometry with React Three Fiber and Three.js. ScrollTrigger maps native document progress to camera movement. The page uses a same-origin static poster until the scene is ready and when interactive rendering is unavailable. Landing navigation and content have no FastAPI dependency. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) and [anatomy attribution](frontend/public/anatomy/NOTICE.txt).
+
 ## Planned persistence
 
 PostgreSQL will store case and analysis metadata, model versions, and controlled artifact references. Store large MRI images, model checkpoints, and prediction artifacts in separate storage. Introduce migrations and access and retention controls when the persistence phase starts. A public demonstration will use permitted research samples.
