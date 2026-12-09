@@ -2,7 +2,7 @@
 
 const Scene = lazy(() => import('./BrainScene'));
 export type ViewAction = 'focus' | 'reset' | 'in' | 'out' | 'left' | 'right' | 'up' | 'down';
-export const anatomyPath = './anatomy/';
+export const anatomyPath = '/anatomy/';
 
 class SceneBoundary extends Component<{ children: ReactNode; onFailure: () => void }> {
   state = { failed: false };
@@ -11,7 +11,7 @@ class SceneBoundary extends Component<{ children: ReactNode; onFailure: () => vo
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-export function BrainViewer() {
+export function BrainViewer({ scrollLinked = true }: { scrollLinked?: boolean }) {
   const viewer = useRef<HTMLElement>(null);
   const command = useRef<ViewAction[]>([]);
   const requestFrame = useRef<(() => void) | null>(null);
@@ -101,7 +101,7 @@ export function BrainViewer() {
           {mounted && !failed && (
             <SceneBoundary onFailure={handleFailure}>
               <Suspense fallback={null}>
-                <Scene command={command} requestFrame={requestFrame} visible={visible} reducedMotion={reduce} paused={paused} onReady={handleReady} onFailure={handleFailure} />
+                <Scene scrollLinked={scrollLinked} command={command} requestFrame={requestFrame} visible={visible} reducedMotion={reduce} paused={paused} onReady={handleReady} onFailure={handleFailure} />
               </Suspense>
             </SceneBoundary>
           )}

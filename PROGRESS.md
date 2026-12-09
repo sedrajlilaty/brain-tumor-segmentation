@@ -2,9 +2,9 @@
 
 ## Current Status
 
-Current phase: Frontend FE-001
+Current phase: FE-002 workspace implemented and verified locally
 
-Next frontend increment: application routing and API integration.
+Next decision: Review and approve FE-002 visual and functional behavior.
 
 The machine learning baseline is implemented, trained, evaluated, and validated for its documented research task.
 
@@ -31,8 +31,8 @@ The machine learning baseline is implemented, trained, evaluated, and validated 
 | Inference consistency test | Completed |
 | GitHub repository | Completed |
 | Context engineering | Completed |
-| Backend | BE-001 through BE-003B verified |
-| Frontend | FE-000 and FE-000R approved and complete |
+| Backend | BE-001 through BE-006 verified locally |
+| Frontend | FE-000/FE-000R published. FE-001 and FE-002 verified locally |
 | Database | Not started |
 | Public deployment | Not started |
 | Additional AI models | Not started |
@@ -128,7 +128,7 @@ Acceptance criteria:
 - Free hosting feasibility has not been benchmarked.
 - The current inference consistency test covers one sample.
 - The standalone predictor defaults to ImageNet initialization. The backend adapter was verified against the local checkpoint with outbound socket connections blocked during model loading.
-- Portable serving dependencies and CPU latency, RAM/VRAM, and cold-start benchmarks remain pending.
+- Portable ML serving dependencies and deployment load testing remain pending. Local CPU/CUDA measurements are recorded below.
 
 ## Development Log
 
@@ -180,6 +180,35 @@ Completed on 2026-12-08. The backend now exposes `GET /api/v1/models` and `POST 
 - Local Uvicorn with the trusted CPU checkpoint returned HTTP 200 for health, readiness, models, Swagger UI, OpenAPI, and a valid upload. Rejected uploads returned 400 (empty), 413 (too large), 415 (wrong format), and 422 (wrong channel count). The verification server was stopped.
 - Live `origin/main` matched the local tracking ref at `9e9f528` and includes the DOC-001, BE-001, and BE-002 commits. The pre-existing evaluation notebook modification was preserved.
 - The TIFF profile and application-level resource limits are documented in the README. The next milestone is segmentation inference. Public serving resource benchmarks and transport limits remain pending.
+
+### BE-004 through BE-006 — Local Backend MVP
+
+Completed on 2026-12-08. Prediction reuses the bounded TIFF upload path, the lifespan-owned Baseline V1 instance, and the standalone preprocessing and prediction implementation. The typed response contains four PNG artifacts and pixel-based analysis. The process admits one job by default, responds with 429 when full, and retains a cancelled request's slot until the worker finishes. See the README for exact PowerShell commands and API semantics.
+
+- `python -B -m pytest -q backend/tests` passed 54 tests, with one existing Starlette TestClient deprecation warning. Tests covered request contracts, invalid and oversized inputs, score failures, PNG parity, empty and fragmented masks, capacity exhaustion, cancellation, upload cleanup, and recovery. The isolated backend environment passed `python -m pip check`.
+- `python -B -m pytest -q -s -rs --tb=short backend/integration_tests` passed 7 tests with zero skips. On CPU and CUDA, all six deterministic validation slices matched the standalone input arrays, preprocessed tensors, masks, positive-pixel counts, FLAIR and overlay pixels, and quantitative analysis. On each device the six maximum absolute sigmoid-score differences were all 0.0. Predicted positive-pixel counts were 644, 186, and 67 for reference-positive slices and 0, 0, and 0 for reference-negative slices.
+- Live Uvicorn on loopback returned 200 for health, readiness, models, validation, prediction, Swagger UI, and OpenAPI. Validation and prediction returned 400, 413, 415, and 422 for representative bad requests. A subsequent prediction succeeded. With the checkpoint unset, readiness and prediction returned 503 while liveness and validation returned 200. Both listeners were stopped.
+- No serving dependency changes. The benchmark uses the research environment's existing psutil package. Checkpoint `9e7f31e` records BE-004 through BE-006.
+
+#### Local benchmark measurements
+
+Windows 11 build 26300, AMD Ryzen 5 4600H, NVIDIA GeForce GTX 1650 Ti, Python 3.13.15, PyTorch 2.15.0+cu132 with CUDA runtime 13.2, FastAPI 0.165.2, OpenCV 5.1.0, NumPy 2.5.5, and psutil 7.2.2. The process used one PyTorch intra-op thread (`OMP_NUM_THREADS=1`). Each device used one fresh process, one fixed synthetic TIFF of 196922 bytes, one first request, five warm-ups, and 50 serial warm measurements. Latencies are wall-clock measurements. P95 uses NumPy's linear percentile interpolation. The end-to-end benchmark used the full HTTP API through the in-process TestClient. Local Uvicorn verification covered real loopback HTTP separately.
+
+| Metric | CPU | CUDA |
+|---|---:|---:|
+| Model cold load (ms) | 2535.493 | 2703.120 |
+| First inference (ms) | 244.167 | 246.316 |
+| First end-to-end request (ms) | 266.733 | 271.665 |
+| Warm inference median / P95 (ms) | 229.902 / 238.203 | 10.342 / 18.356 |
+| Warm end-to-end median / P95 (ms) | 241.015 / 248.993 | 22.275 / 34.347 |
+| TIFF preflight and decode median / P95 (ms) | 0.516 / 0.630 | 0.505 / 0.710 |
+| Response serialization median / P95 (ms) | 0.319 / 0.441 | 0.328 / 0.519 |
+| First response bytes | 352562 | 352563 |
+| Warm response bytes (min–max) | 352562–352563 | 352561–352563 |
+| Process RSS before load / loaded / highest post-warm-request sample (MiB) | 553.78 / 916.46 / 901.63 | 572.38 / 942.73 / 1177.24 |
+| Peak PyTorch CUDA allocated / reserved (MiB) | N/A | 89.54 / 118.00 |
+
+RSS includes the interpreter, test client, imported libraries, model, and request work. The RSS values are stage snapshots and can decrease after load. These snapshots provide neither a model-only measurement nor continuous RSS high-water monitoring. CUDA allocator counters exclude driver allocations. Payload size and latency vary with the input and output content. Tests and benchmarks used one local worker. Public transport latency, multi-worker load, and hosting resource limits remain unverified.
 
 ### FE-000 — The Neural Observatory
 
@@ -244,6 +273,52 @@ The Playwright viewport matrix covers 768 × 1024, 820 × 1180, 1024 × 768, 102
 
 Tablet viewport captures are stored locally. Final tablet visual approval completed on 2026-12-09.
 
+### FE-001 — Frontend Foundation and Navigation
+
+Completed locally on 2026-12-09. The approved FE-000 and FE-000R landed together at `7dc22f1e665301af1ed40e864e15c5b70899edd4` on `origin/main`. The frontend first appeared in Git as one refined working tree. Verification captures remain local.
+
+- React Router adds five internal pages and a not-found page. The responsive Obsidian and Jade shell displays distinct backend and model status, includes research-use copy, and reserves a viewer and analysis inspector for FE-002. The Anatomy Explorer reuses the reference viewer with manual camera controls.
+- The typed fetch client implements liveness, readiness, discovery, validation, and prediction contracts from local FastAPI OpenAPI. Shared status checks have finite deadlines, manual refresh, and cancellation when leaving the shell.
+- `npm ci` installed 154 packages. ESLint, TypeScript, and the Vite production build passed. The existing landing Playwright suite and the new application suite passed on Chrome, including direct access, refresh, browser history, keyboard navigation, responsive layout, and offline anatomy. Mobile and tablet coverage uses browser emulation.
+- Live CPU FastAPI with the trusted checkpoint returned HTTP 200 for health and readiness. Discovery returned `baseline_resnet18_v1` as ready. Without the checkpoint, health returned 200, readiness returned 503, and discovery returned the baseline as unavailable. The unused upstream produced a 502 through the Vite proxy. Browser interception covered malformed and stalled failure states only.
+- A synthetic TIFF succeeded through the typed validation and prediction methods against the local backend. Both methods normalized HTTP 415 from an invalid file. Predicted artifacts were held in memory. The prediction route is present in the local BE-004 through BE-006 changes.
+- Four desktop/mobile captures of the shell and workspace are stored locally in `frontend/verification/fe-001/`. The initial JavaScript bundle is 260.66 kB before compression (84.24 kB gzip). Vite continues to flag the lazy brain scene at 1,041.24 kB (295.54 kB gzip) and reports the bundler warning for the router's client directive.
+
+[Local frontend and backend commands](DESIGN_SYSTEM.md#run-the-application-with-fastapi).
+
+### FE-002 · Neural Rail motion
+
+Implemented locally on 2026-12-09. The desktop rail adds cursor-relative Jade illumination, press and hover icon feedback, a shared route indicator, animated collapse, keyboard tooltips, and a hover rotation on the existing mark. The mobile bottom bar uses a shared indicator, touch press feedback, and an accessible More disclosure. Reduced-motion users retain static active, focus, and press states.
+
+The rail follows React Router, including direct links and history. The shell keeps the workspace mounted during internal navigation and animates its visible content wrapper on route changes. There are no new dependencies or backend changes in this increment.
+
+TypeScript and Vite passed through `npm.cmd --prefix frontend run build`. ESLint and the landing regression suite (`npm.cmd --prefix frontend test`) passed. `npm.cmd --prefix frontend run test:application -- --no-artifacts` passed with live FastAPI for model-ready and no-checkpoint configurations, the offline proxy path, and intercepted malformed and stalled responses. `node frontend/verification/rail.mjs --record` passed and saved `frontend/verification/neural-rail.webm`. Chrome decoded the 1280 × 800 recording.
+
+This rail increment used the FE-001 empty viewer to verify sizing and DOM identity across collapse and internal routing. Mobile and tablet coverage used Chrome emulation. The developer subsequently approved the rail's design and motion.
+
+### FE-002 — MRI workspace and bounds-based camera framing
+
+- The approved Neural Rail now opens a functional single-slice workspace. It validates TIFFs and submits explicit predictions to FastAPI. It renders four backend PNGs, supports zoom, pan, reset, fullscreen, comparison and opacity, and reports the returned pixel measurements and component bounds. The workspace keeps state in browser memory while the internal shell is mounted.
+- The old camera used fixed home and scroll distances, with viewport-based mesh scaling applied only inside the tablet breakpoint. The scaled asset has a vertex radius of 1.449 scene units. At the old desktop scroll distance of 4.12 units, the 36° vertical field of view contains a centered sphere of radius at most 1.273 units. Narrow aspect ratios constrain the horizontal angle further. The frustum could therefore cut the mesh as the view changed. The new camera fits the actual canvas, preserves the reference asset and fixed model scale, and recomputes on rail and fullscreen resizing.
+- The baseline ran on the live FastAPI CPU server with the trusted epoch 14 checkpoint and threshold 0.5. Browser analysis of two authorized validation slices returned 6,949 positive pixels and two components for one slice, and zero positive pixels and zero components for the other. The synthetic cases returned 1,304 positive pixels and zero positive pixels across desktop, tablet, and mobile. Local dataset slices were used without recording their rendered images.
+- Visual assets are local under `outputs/fe-002/`. There are ten before and ten after anatomical viewer captures, 30 synthetic workspace captures, a playable 1280 × 900 WebM interaction recording, and canvas framing measurements. The capture suite delays delivery of live inference requests briefly when recording the indeterminate loading state.
+- Backend unit tests passed in the lightweight environment (54). Trusted-checkpoint integration tests passed in the research environment (7, including CPU and CUDA parity). An initial combined run failed the isolated startup subprocess because the research interpreter only received the serving packages in its parent process. Running the two suites in their intended environments resolved it.
+- The README documents local launch and browser analysis. The design system covers workspace motion and instrumentation. The roadmap reserves Patient Registry and Case Archive for a later phase.
+
+### FE-002R - Application refinement and Neural Analysis Studio
+
+Implemented locally on 2026-12-09. The developer explicitly approved the frontend visual review on 2026-12-09.
+
+- The internal shell uses bundled Geist, a viewport-anchored Neural Rail, compact page headings, and service status in the rail utility area. Mobile retains its bottom navigation and moves service status into the footer. The Observatory retains its approved composition and serif typography.
+- The workspace now fits its image stage to the available viewport, with Single, Dual, and Quad views, normalized synchronized zoom and pan, a four-metric summary sourced from the API, a scrollable region inspector, and a PNG export disclosure. A layout change reuses the existing response. The in-memory analysis survives internal navigation.
+- Research Lab compares the synthetic original and the hand-defined outline. The luminance histogram and statistics derive from the decoded teaching image. The Neural Monogram is the preferred local preview. The Cortical Lens and Neural Signature can be previewed in the same rail using the `brand` query parameter. Landing, monochrome, and favicon variants are review assets.
+- ESLint, TypeScript, and Vite production build passed. The landing, application, Neural Rail, anatomy framing, and studio Playwright suites passed. Vite reported the existing lazy brain-scene size and React Router directive warnings.
+- The desktop matrix passed at 1366 x 768, 1440 x 900, and 1920 x 1080 with expanded and collapsed inspectors in all three layouts. Document and workspace scroll dimensions matched their client dimensions. The minimum fitted image heights were 154, 216, and 301 CSS px, respectively. The suite exercised synchronized transforms, Quad fullscreen, local rail and inspector scrolling, resize, keyboard comparison, and a 200% browser-zoom-equivalent CSS viewport. Tablet and mobile were browser-emulated.
+- The live workspace suite passed on desktop, tablet, and mobile. Baseline V1 returned 1,304 positive pixels for the synthetic positive slice and zero for the synthetic empty slice on all three profiles. The four PNG downloads matched the response bytes. The suite covered invalid TIFFs, admission capacity, model unavailability, cancellation and stale responses, keyboard controls, navigation state, and reduced motion.
+- Commands included `npm.cmd --prefix frontend run lint`, `npm.cmd --prefix frontend run build`, `npm.cmd --prefix frontend test`, `npm.cmd --prefix frontend run test:application -- --no-artifacts`, and `node frontend/verification/<suite>.mjs` for `studio`, `workspace`, `anatomy`, and `rail --record`. Browser integration used the production Vite preview and local FastAPI.
+- Review assets are local under `outputs/fe-002r/`. `before/` contains 25 captures, `after/` contains 49 captures and `measurements.json`, and `framing/` contains the cortical framing regression evidence. The capture matrix covers all five internal pages at each requested desktop size, a tablet, and a phone. The workflow and rail WebMs played in Chrome at 1280 x 900 and 1280 x 800, respectively. Review assets use synthetic MRI imagery.
+- No backend, model, checkpoint, input processing, threshold, or evaluation notebook changes were made for FE-002R. No commit or push was created.
+
 ## Development Log Template
 
 ### Task ID and Title
@@ -280,3 +355,20 @@ Next recommended task:
 - Do not mark a feature complete without relevant verification.
 - Record unresolved blockers.
 - Preserve previous development history.
+
+## 2026-12-09 · FE-002R Model Intelligence and About redesign
+
+- Implemented the Model Intelligence observatory and About editorial route. The shared evidence components provide spacing, raised and recessed surfaces, responsive grids, numeric typography, SVG diagrams and charts, focus and press feedback, and reduced-motion-aware entrances. The routes lazy-load together. About uses the existing fsaverage5 WebP and monogram.
+- Model Intelligence reads registry status and configuration from the live API. The independent v1 snapshot provides 22 measured epochs, held-out metrics, patient split and mask counts, aggregate failures, and historical serial CPU/CUDA benchmarks. The technical section exposes the MRI channel order and preprocessing contract. Snapshot provenance and regeneration are documented in DESIGN_SYSTEM.md.
+- Files include `frontend/src/EvidencePages.tsx`, `EvidenceUI.tsx`, `ModelArchitecture.tsx`, `TrainingChart.tsx`, `baseline-research.v1.json`, `evidence.css`, route wiring in `Pages.tsx` and `main.tsx`, and removal of obsolete page styling from `app.css`. Verification changes include `model-about.mjs`, `export-research.py`, the shared `browser-capture.mjs`, the rail recording wrapper, and the application suite's technical disclosure step.
+- Passed `npm.cmd --prefix frontend run lint`, `npm.cmd --prefix frontend run build` including TypeScript, `npm.cmd --prefix frontend test`, and `npm.cmd --prefix frontend run test:application -- --no-artifacts`. The benchmark and evaluation were read from existing artifacts. Re-exported the snapshot with `python frontend/verification/export-research.py` and confirmed identical file hashes.
+- Passed `node frontend/verification/model-about.mjs` with the production preview and ready FastAPI. It checks registry success, empty and error states, exact historical results, keyboard architecture controls, hover and keyboard chart inspection, learning-rate disclosure, rail position, responsive overflow and reduced motion. Captures use Chromium at 1440 × 900, an emulated iPad and an emulated Pixel 7. Twelve full-page and viewport captures, two interaction screenshots and a WebM are under `outputs/fe-002r/model-about/`.
+- Passed `node frontend/verification/rail.mjs` and the live `node frontend/verification/workspace.mjs` suite with the production preview and CPU baseline. The synthetic positive and empty outputs returned 1,304 and zero positive pixels at all three sizes. Navigation retained analysis state.
+- The combined lazy research route bundle measured 7.79 kB JS and 2.79 kB CSS gzip in the Vite build. About loads the existing 33,538-byte cortical WebP. Browser timings for the new routes were not profiled and public transport performance remains unverified. Vite still reports the existing large BrainScene chunk and the React Router module-directive warning.
+- Baseline model, checkpoint, training, thresholds, preprocessing, inference contracts and test records were preserved. The frontend visual approval covers this redesign.
+
+#### Approved repository checkpoint
+
+- Backend verification passed with 54 API and unit tests, 7 baseline regression tests including CPU and CUDA, and `pip check`.
+- Frontend lint, type checking, production build, and Chrome landing, routing, anatomy, rail, workspace, studio, and Model Intelligence/About verification passed. Verification scripts now wait for the status refresh control and the reduced-motion canvas to settle, and check the current registry status label.
+- The frontend build reports a large 3D chunk and a React Router bundler directive warning. The backend suite reports a TestClient deprecation warning. The evaluation notebook remains a local modification.

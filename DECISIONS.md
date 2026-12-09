@@ -142,7 +142,7 @@ Consequences:
 
 ## ADR-008 — React and TypeScript Frontend
 
-Status: Accepted architecture, implementation pending
+Status: Implemented
 
 Decision:
 
@@ -285,6 +285,24 @@ Status: Implemented
 The validation endpoint accepts a single multipart upload with a configurable file cap and a fixed multipart framing allowance. Count the complete request under that cap before parsing to prevent unbounded parser spooling, including for chunked bodies. Preflight the classic single-page RGB strip layout and verify dimensions, channel count, sample depth, and strip ranges before OpenCV decodes with `IMREAD_UNCHANGED`.
 
 This decision keeps dataset-supported padded final strips and LZW TIFF exports within the API profile. The app buffers a bounded request in memory and uses framework-managed temporary storage only if the multipart spool rolls over. Upstream transport and concurrency limits and native decoder isolation remain deployment concerns. Structural validation cannot verify MRI sequence semantics.
+
+## ADR-016 — In-Process Prediction Admission
+
+Status: Implemented
+
+Reserve a configurable prediction slot per worker before reading a multipart upload. Use one by default and reject saturation with 429 and `Retry-After: 1`. Hold the slot through thread completion even if the request is cancelled. Reuse the lifespan-owned predictor for all admitted jobs. This caps admitted prediction work per process and allows clients to retry without a server-side inference backlog. Process counts multiply model copies and capacity. Transport protection remains a server or proxy concern.
+
+## ADR-017 — Pixel Measurements and PNG Response
+
+Status: Implemented
+
+Return fixed-resolution base64 PNG artifacts in a typed JSON response. Quantize the score visualization to uint8 grayscale and compute score summaries from the original sigmoid map. Use 8-connectivity and retain global totals over the full mask, with the 64 largest component records returned in deterministic order. Bounding boxes and centroids use zero-based pixel coordinates. The contract provides pixel measurements and research-use context without requiring spatial metadata or persistent artifacts.
+
+## ADR-018 — Client Routing and Service Status
+
+Status: Implemented
+
+Use React Router in declarative browser mode for shared internal navigation, direct URLs, and active route semantics. Keep API access in an environment-configured fetch client with explicit wire contracts and runtime response checks. The shell shares one cancellable status check with its pages. It refreshes on entry and on explicit request. TanStack Query provides shared caching, mutations, and background refetch controls. This increment has one status consumer tree and a manual refresh policy, so a small React hook is sufficient.
 
 ## ADR Template
 

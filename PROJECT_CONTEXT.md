@@ -223,7 +223,7 @@ Supported baseline input:
 - Data type: uint8.
 - Correct MRI sequence ordering.
 
-`predict(image_path)` returns the original decoded image, binary segmentation mask, probability map, positive pixel count, and maximum sigmoid score. Call `create_overlay(image, mask, alpha=0.4)` separately to generate the FLAIR overlay.
+`predict(image_path)` and `predict_array(image)` share preprocessing and inference and return the original decoded image, binary segmentation mask, probability map, positive pixel count, and maximum sigmoid score. Call `create_overlay(image, mask, alpha=0.4)` separately to generate the FLAIR overlay.
 
 Dataset-compatible TIFF is the supported input contract. The current predictor checks successful decoding, shape, and dtype. It does not enforce TIFF content or verify the MRI sequence semantics. Arbitrary DICOM, NIfTI, RGB photographs, and incompatible MRI sequences are outside the supported input contract.
 
@@ -280,13 +280,14 @@ Completed:
 
 - FastAPI foundation.
 - Baseline model lifecycle and readiness.
+- Model registry, MRI upload validation, and segmentation API.
+- Pixel-based quantitative analysis and local CPU/CUDA backend verification.
+- React navigation and MRI workspace with live validation, prediction, and quantitative review.
+- FE-002 visual review and functional verification.
 
 Next:
 
-- Model registry.
-- MRI upload validation and segmentation API.
-- React frontend.
-- PostgreSQL database.
+- Patient Registry and Case Archive architecture, including PostgreSQL metadata and protected artifact storage.
 - Public research demonstration.
 
 ## Future AI Capabilities
@@ -306,7 +307,7 @@ Each additional AI task requires suitable data, independent evaluation, and a do
 
 - The baseline uses 2D slices independently.
 - The standalone predictor defaults to ImageNet initialization before loading the checkpoint and may need a populated cache for offline use. The backend adapter initializes the same architecture without pretrained downloads before applying the complete checkpoint.
-- The root dependency freeze includes Windows/CUDA and notebook packages. A portable serving environment and CPU latency, RAM/VRAM, and cold-start benchmarks remain pending.
+- The root dependency freeze includes Windows/CUDA and notebook packages. Local CPU and CUDA results are recorded in [PROGRESS.md](PROGRESS.md). A portable ML serving environment remains pending.
 - The model misses some reference-positive slices completely.
 - MRI-specific normalization has not been optimized.
 - Dice loss behavior on empty masks requires further investigation.

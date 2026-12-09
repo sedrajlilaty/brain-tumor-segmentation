@@ -43,15 +43,15 @@ Status: Completed
 - [x] FastAPI project structure.
 - [x] Environment configuration.
 - [x] Health endpoint.
-- [ ] Structured error handling.
+- [x] Structured upload and inference errors.
 - [x] API versioning.
 - [x] Baseline model adapter.
 - [x] Model registry (BE-003A).
 - [x] Baseline model lifecycle and readiness.
 - [x] MRI upload validation (BE-003B).
-- [ ] Segmentation inference endpoint.
-- [ ] Quantitative analysis.
-- [ ] Visualization artifact generation.
+- [x] Segmentation inference endpoint and bounded worker admission (BE-004).
+- [x] Quantitative analysis and visualization artifacts (BE-005).
+- [x] Reliability tests, live HTTP verification, and local CPU/CUDA benchmarks (BE-006).
 - [x] OpenAPI documentation for the API foundation.
 - [x] Automated settings and API foundation tests.
 - [x] Registry and upload validation tests.
@@ -68,45 +68,37 @@ Invalid files must produce controlled error responses.
 - [x] React and TypeScript setup.
 - [x] FE-000 Neural Observatory landing.
 - [x] FE-000R visual refinement, Neural Awakening, and tablet layout.
-- [ ] Application layout.
-- [ ] Dashboard.
-- [ ] MRI upload interface.
-- [ ] API integration.
-- [ ] Original MRI visualization.
-- [ ] Binary mask visualization.
-- [ ] Overlay visualization.
-- [ ] Probability map visualization.
-- [ ] Zoom and pan.
-- [ ] Overlay opacity control.
-- [ ] MRI channel selection.
-- [ ] Quantitative results.
-- [ ] Loading and error states.
-- [ ] Responsive design.
-- [ ] Research-use disclaimer.
+- [x] FE-001 application routing, responsive shell, and backend discovery.
+- [x] FE-002 approved Neural Rail and mobile bottom navigation.
+- [x] FE-002 single-slice TIFF acquisition, structural validation, and explicit baseline prediction.
+- [x] FE-002 FLAIR, mask, overlay, and probability map with comparison, zoom, pan, opacity, and PNG downloads.
+- [x] FE-002 responsive quantitative inspector, cancellation, error states, and research-use messaging.
+- [x] Shared camera framing for the Observatory and Anatomy Explorer.
+- [x] FE-002 final visual approval and functional verification.
+- [ ] Additional MRI channel visualization. The current API returns FLAIR for review.
 
 Acceptance criteria:
 
 A user can analyze a permitted MRI sample through the browser and inspect the resulting segmentation without using the command line.
 
-## Phase 4 — Database and Case Management
+## Phase 4 — Patient Registry and Case Archive
 
-- [ ] PostgreSQL integration.
-- [ ] SQLAlchemy models.
-- [ ] Alembic migrations.
-- [ ] Case management.
-- [ ] MRI study management.
-- [ ] Analysis history.
-- [ ] Model version tracking.
-- [ ] Artifact storage abstraction.
-- [ ] Authentication.
-- [ ] Authorization.
-- [ ] Data retention and deletion.
-- [ ] Database integration tests.
+Plan a protected research workflow for patient records and research cases. Confirm the data model, privacy controls, authorization and retention architecture before adding persistence or navigation.
+
+- [ ] Patient records with unique internal identifiers and scoped demographic fields.
+- [ ] Research case records with user-entered medical history and notes.
+- [ ] MRI studies, associated slices, and longitudinal study timelines.
+- [ ] AI analysis history with model version and execution metadata.
+- [ ] Future research report generation from authorized case and study records.
+- [ ] PostgreSQL metadata storage, SQLAlchemy models, Alembic migrations, and database tests.
+- [ ] Separate protected storage for MRI and output artifacts with controlled references.
+- [ ] Authentication and role-based access control for records, studies, and artifacts.
+- [ ] Audit logging, retention schedules, and controlled deletion procedures.
 
 ## Phase 5 — Public Deployment V1
 
-- [ ] CPU inference benchmark.
-- [ ] Model memory benchmark.
+- [x] Local CPU inference benchmark.
+- [x] Local process RSS and PyTorch CUDA allocator benchmark.
 - [ ] Hosting feasibility assessment.
 - [ ] Model distribution permission review.
 - [ ] ONNX export feasibility.

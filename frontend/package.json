@@ -6,16 +6,18 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src verification eslint.config.js",
+    "lint": "eslint src verification eslint.config.js vite.config.ts",
     "test": "node verification/check.mjs --no-artifacts",
     "build": "npm run typecheck && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:application": "node verification/application.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "9.4.0",
     "gsap": "3.13.0",
     "react": "19.2.0",
     "react-dom": "19.2.0",
+    "react-router": "7.18.7",
     "three": "0.180.0"
   },
   "devDependencies": {

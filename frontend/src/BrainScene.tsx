@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { Box3, MathUtils, Mesh, MeshPhysicalMaterial, PointLight, Spherical, Vector3 } from 'three';
+import { Box3, MathUtils, Mesh, MeshPhysicalMaterial, PerspectiveCamera, PointLight, Spherical, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import gsap from 'gsap';
@@ -15,6 +15,7 @@ interface SceneProps {
   visible: boolean;
   reducedMotion: boolean;
   paused: boolean;
+  scrollLinked: boolean;
   onReady: () => void;
   onFailure: () => void;
 }
@@ -22,17 +23,17 @@ interface SceneProps {
 const home = new Spherical(4.82, 1.22, 1.17);
 const verticalFov = 36;
 const modelDiameter = 4.05;
-const tabletScrollFloor = 4.5;
-const initialView = home.clone();
-if (innerWidth < 740) initialView.radius = 5.25;
-const initialPosition = new Vector3().setFromSpherical(initialView).toArray();
+const scrollTravel = 0.55;
+const initialPosition = new Vector3().setFromSpherical(home).toArray();
 
-function Anatomy({ command, requestFrame, reducedMotion, paused, onReady, onFailure }: SceneProps) {
+function Anatomy({ command, requestFrame, reducedMotion, paused, scrollLinked, onReady, onFailure }: SceneProps) {
   const { gl, camera, size, invalidate } = useThree();
-  const source = useLoader(GLTFLoader, './anatomy/brain.glb');
+  const source = useLoader(GLTFLoader, '/anatomy/brain.glb');
   const controls = useRef<OrbitControls | null>(null);
   const light = useRef<PointLight>(null);
   const progress = useRef(0);
+  const fittedDistance = useRef<number | null>(null);
+  const exploring = useRef(false);
   const priorProgress = useRef(0);
   const view = useRef(new Spherical());
   const goal = useRef<Spherical | null>(null);
@@ -67,13 +68,13 @@ function Anatomy({ command, requestFrame, reducedMotion, paused, onReady, onFail
     return { model, material, center, scale, radius: Math.sqrt(radiusSquared) * scale };
   }, [source]);
 
-  // Match the tablet layout while fitting to the measured WebGL viewport.
-  const tablet = matchMedia('(740px < width <= 1100px)').matches;
-  const aspect = Math.min(1, size.width / Math.max(1, size.height));
+  // The centered vertex sphere stays in frame at every rotation angle.
+  const aspect = Math.max(0.01, Math.min(1, size.width / Math.max(1, size.height)));
   const halfFov = MathUtils.degToRad(verticalFov / 2);
   const safeHalfAngle = Math.atan(0.9 * aspect * Math.tan(halfFov));
-  // The centered vertex sphere bounds every orbit angle, including idle rotation.
-  const fit = tablet ? Math.min(1, tabletScrollFloor * Math.sin(safeHalfAngle) / radius) : 1;
+  const fitDistance = radius / Math.sin(safeHalfAngle);
+  const restingDistance = fitDistance + (scrollLinked ? scrollTravel : 0);
+  const maxDistance = Math.max(8.5, restingDistance * 1.5);
 
   useEffect(() => () => material.dispose(), [material]);
 
@@ -118,13 +119,13 @@ function Anatomy({ command, requestFrame, reducedMotion, paused, onReady, onFail
   }, [camera, command, gl, invalidate, onFailure]);
 
   useEffect(() => {
-    if (reducedMotion || paused) return;
+    if (!scrollLinked || reducedMotion || paused) return;
     const trigger = ScrollTrigger.create({
       trigger: '.opening', start: 'top top', end: 'bottom bottom',
       onUpdate: self => { progress.current = self.progress; },
     });
     return () => { trigger.kill(); };
-  }, [paused, reducedMotion]);
+  }, [paused, reducedMotion, scrollLinked]);
 
   useFrame(({ pointer, viewport, setDpr }, delta) => {
     if (!controls.current) return;
@@ -137,23 +138,37 @@ function Anatomy({ command, requestFrame, reducedMotion, paused, onReady, onFail
     }
 
     const current = view.current.setFromVector3(camera.position);
+    if (fittedDistance.current !== restingDistance) {
+      const ratio = fittedDistance.current === null ? 1 : current.radius / fittedDistance.current;
+      current.radius = exploring.current ? MathUtils.clamp(restingDistance * ratio, 2.65, maxDistance) : restingDistance;
+      camera.position.setFromSpherical(current);
+      controls.current.maxDistance = maxDistance;
+      if (camera instanceof PerspectiveCamera) {
+        camera.far = Math.max(35, maxDistance + radius);
+        camera.updateProjectionMatrix();
+      }
+      goal.current = null;
+      fittedDistance.current = restingDistance;
+    }
+    if (interacting.current && current.radius < fitDistance - 0.001) exploring.current = true;
     for (const action of command.current.splice(0)) {
       const next = goal.current ?? current.clone();
       switch (action) {
         case 'reset':
           next.copy(home);
-          if (!tablet && size.width < 740) next.radius = 5.25;
+          next.radius = restingDistance;
+          exploring.current = false;
           priorProgress.current = progress.current;
           break;
-        case 'focus': next.radius = size.width < 480 ? 4.3 : 4.05; break;
-        case 'in': next.radius *= 0.85; break;
+        case 'focus': exploring.current = true; next.radius = Math.min(next.radius, restingDistance * 0.72); break;
+        case 'in': exploring.current = true; next.radius *= 0.85; break;
         case 'out': next.radius *= 1.17; break;
         case 'left': next.theta -= 0.23; break;
         case 'right': next.theta += 0.23; break;
         case 'up': next.phi -= 0.19; break;
         case 'down': next.phi += 0.19; break;
       }
-      next.radius = MathUtils.clamp(next.radius, 2.65, 8.5);
+      next.radius = MathUtils.clamp(next.radius, exploring.current ? 2.65 : fitDistance, maxDistance);
       next.phi = MathUtils.clamp(next.phi, 0.22, Math.PI - 0.22);
       goal.current = next;
     }
@@ -163,8 +178,8 @@ function Anatomy({ command, requestFrame, reducedMotion, paused, onReady, onFail
     if (!paused && !reducedMotion && change && !interacting.current) {
       const next = goal.current ?? current.clone();
       next.theta += change * 1.05;
-      const floor = tablet ? Math.min(next.radius, tabletScrollFloor) : 2.65;
-      next.radius = MathUtils.clamp(next.radius - change * 0.7, floor, 8.5);
+      const floor = exploring.current ? 2.65 : fitDistance;
+      next.radius = MathUtils.clamp(next.radius - change * scrollTravel, floor, maxDistance);
       next.phi = MathUtils.clamp(next.phi + change * 0.27, 0.22, Math.PI - 0.22);
       goal.current = next;
     }
@@ -181,7 +196,7 @@ function Anatomy({ command, requestFrame, reducedMotion, paused, onReady, onFail
       } else if (paused) {
         invalidate();
       }
-    } else if (!paused && !reducedMotion && !interacting.current && current.radius > 4.55) {
+    } else if (!paused && !reducedMotion && !interacting.current && !exploring.current) {
       current.theta += dt * 0.095;
       camera.position.setFromSpherical(current);
     }
@@ -211,7 +226,7 @@ function Anatomy({ command, requestFrame, reducedMotion, paused, onReady, onFail
       <directionalLight color="#79cda9" intensity={3.0} position={[-3, 1.4, -2.2]} />
       <directionalLight color="#afc8ca" intensity={0.85} position={[2, -1.5, -3]} />
       <pointLight ref={light} color="#b9e8ca" intensity={3.1} position={[0, 1.3, 3.3]} decay={2} />
-      <group scale={scale * fit} rotation={[-Math.PI / 2, 0, 0]} onPointerDown={event => { pointerStart.current = [event.clientX, event.clientY]; }}
+      <group scale={scale} rotation={[-Math.PI / 2, 0, 0]} onPointerDown={event => { pointerStart.current = [event.clientX, event.clientY]; }}
         onClick={event => {
           const start = pointerStart.current;
           pointerStart.current = null;
