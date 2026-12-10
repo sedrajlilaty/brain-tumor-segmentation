@@ -410,6 +410,19 @@ Implemented locally on 2026-12-09 after pushing the approved checkpoint (`9e7f31
 - Ran `pytest -q -rs backend/tests backend/database_tests`: 76 passed, 0 failed and 3 skipped pending the test login. Ran `pytest -q -rs backend/integration_tests`: 7 passed, 0 failed and 1 skipped pending coordinated service control. CPU and CUDA each matched the standalone predictor on six validation samples with maximum absolute probability difference 0.0. Both environments passed `pip check`. `git diff --check` passed with Windows line-ending notices. `alembic heads` reported `0001_foundation`; live database revision remains unverified.
 - Pending administrator configuration, provisioning and authentication checks, followed by live access-boundary checks, transactions, pool and session cleanup, migrations and recovery. Domain schema decisions remain subject to review before DB-002.
 
+### FE-000R2 — Landing page composition and responsiveness
+
+Implemented and approved by the developer on 2026-12-09. Visual review is closed.
+
+- Replaced Arrival's stacked viewport minimum and 22 vh top padding with a height budget that accounts for the navbar. Shared the chapter grid, gutters, type scale, spacing, and chapter labels. Retained the live desktop viewer through Discovery and reused its existing reference render in stacked layouts.
+- Constrained the synthetic MRI comparison by both axes and preserved the aligned image layers and native range. Promoted the live Workspace action, retained the concept preview, and updated the outdated availability copy to reflect the implemented upload and segmentation workflow. Mobile navigation keeps Anatomy and Research visible.
+- At 1280 × 720 the headline top moved from 277 to 236 px, the CTA bottom moved from 640 to 537 px, and the control group ended at 641 px. At 1920 × 1080 the comparison decreased from 660 to 560 px. All five desktop profiles showed the complete first-screen hero and framed brain. The comparison ranged from 432 to 560 px across those profiles.
+- `node frontend/verification/landing-composition.mjs` checked five desktop, two tablet, three mobile and two native Chrome zoom profiles. It verified zero horizontal overflow, desktop hero bounds and brain framing, mobile skip and chapter links, comparison keyboard endpoints, and navigation into the workspace. Stacked tablet and phone layouts use normal page scrolling to reach lower controls where needed.
+- Before and after screenshots and full DOM rectangles are available in `outputs/fe-000r2/`. The 1280 × 800 WebM played to completion in Chrome at 6.87 seconds. Capture verification used desktop Chrome with software WebGL and touch emulation. Physical-device performance remains unmeasured.
+- ESLint, TypeScript and the production build passed. Vite reported the existing React Router directive and large BrainScene chunk warnings.
+- The existing landing, application, Anatomy, Neural Rail, Workspace, Studio, Model and About, and Dashboard browser suites passed. Supplemental browser checks passed for mouse drag, modifier-wheel zoom, native wheel scrolling, and two-finger pinch. Workspace returned 1,304 positive pixels for the synthetic positive fixture and zero for the empty fixture on desktop, tablet and mobile.
+- The initial Anatomy regression run refreshed four ignored screenshots in the older `outputs/fe-002r/framing/` directory. Those views were recreated from the earlier source. The regression rerun wrote its captures under `outputs/fe-000r2/regression/`.
+
 ### DB-002A — Core research ownership
 
 Implemented on 2026-12-09 and technically approved.

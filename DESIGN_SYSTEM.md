@@ -22,7 +22,7 @@ Use fine lines as instrument framing. Set body text at 16px or larger. Keep cont
 1. **The Arrival** places the workspace link and research-use limit beside the brain viewer.
 2. **The Discovery** explains cortical folds. The browser scrolls normally while the camera changes angle.
 3. **The Intelligence** describes slice-based segmentation and comparison with reference masks.
-4. **Enter the Workspace** opens the FE-000 preview with clear availability messaging. A functional MRI workflow belongs to a later milestone.
+4. **Enter the Workspace** leads to the live research workflow and offers a separate link to the synthetic workspace preview.
 
 ### Interaction specifications
 
@@ -38,13 +38,23 @@ The generic fsaverage pial surfaces illustrate cerebral folds and use stylized l
 
 ### FE-000R · Neural Awakening
 
-Arrival uses an edge-to-edge atmospheric backdrop and a seam-free WebGL stage. Discovery brings the desktop camera closer as the page scrolls and explains gyri and sulci. Chapter 03 uses a keyboard-operable comparison of a synthetic teaching slice with its hand-defined outline. Chapter 04 previews the analysis workspace with the same synthetic example. The workspace link continues to land at the preview.
+Arrival uses an edge-to-edge atmospheric backdrop and a seam-free WebGL stage. Discovery brings the desktop camera closer as the page scrolls and explains gyri and sulci. Chapter 03 uses a keyboard-operable comparison of a synthetic teaching slice with its hand-defined outline. Chapter 04 previews the analysis workspace with the same synthetic example. The Arrival action leads to Chapter 04.
 
 The cortical renderer uses rough satin, a pale neutral key, a restrained jade rim and a lower-intensity pointer fill. The satin approach gives softer highlights and clearer fold edges than the previous glossy treatment. Frosted transmission was considered as an alternative and would require additional render work and expose overlapping surfaces on this cortical-only asset. The original fsaverage5 mesh, poster, license and checksum notices remain the reference.
 
 Neural Awakening is a decorative Canvas 2D layer behind the anatomy and headings. A seeded layout builds curved dendrite-inspired branches, irregular cell bodies and connected Bézier fibers on resize. The dormant paths are rasterized once into a backing canvas. Pointer proximity reveals bodies and progressively extends highlights along branches. Bounded moving pulses follow cached connections, activation decays after the pointer moves, and a background click can trigger a local ripple. The field expresses visual motion for the exhibition. It represents artistic imagery only.
 
 The field uses a bounded render resolution and cancels its animation on blur, document hiding, viewport exit or unmount. Touch and reduced-motion profiles show a sparse static layer. Touch controls use 44-pixel targets on mobile. The hero keeps a native scroll path through the stage, with the existing orbit, pinch, modifier-wheel, focus and fullscreen behavior. Palette spot checks measured 8.71:1 for body text against the bright hero background token, 7.95:1 for viewer copy and 11.77:1 for primary action text. Keep focus rings and accessible names when refining controls.
+
+### FE-000R2 · Responsive landing composition
+
+- Use shared landing gutters of 16–80 px, an 87 rem content cap, a two-column chapter grid, and 32–88 px of chapter padding driven by viewport height. Keep each chapter label, title, explanation, and links in a single copy column.
+- Size desktop Arrival from the small viewport height minus the masthead, with a 52 rem cap. Limit headline size by both viewport axes. Allow the row to grow with its contents. Reserve room for the live viewer instructions, controls, and credit independently of the canvas.
+- Share the sticky reference viewer across Arrival and Discovery in split layouts. At 58 rem and below, stack Arrival with the live viewer, then show the existing reference render with Discovery. At 44 rem and below, stack all chapter content and keep both chapter links visible in the masthead.
+- Bound Chapter 03's square exhibit by the available column and a viewport-derived 420–560 px desktop range. Both source layers use the same contained image rectangle. The native range control stays below the image, and the decorative divider marker stays inside the image at the endpoints.
+- Give Chapter 04 a direct primary action to the research application, a secondary preview anchor, and a compact footer with the research-use limitation and anatomy attribution. Use natural document scrolling. Chapter entrances use an opacity-only effect where supported and honor reduced motion.
+
+Chrome verification measured the complete first-screen composition at all five requested desktop sizes and found zero document overflow at all ten requested sizes and both native zoom levels. See [the verification script](frontend/verification/landing-composition.mjs) and the local captures under `outputs/fe-000r2/`.
 
 ## FE-002R · Application and Neural Analysis Studio
 
