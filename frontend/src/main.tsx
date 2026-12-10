@@ -1,4 +1,4 @@
-import { Suspense, useLayoutEffect, useRef } from 'react';
+import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes, useLocation, useNavigationType } from 'react-router';
 import { Landing } from './Landing';
@@ -8,7 +8,10 @@ import './style.css';
 import './app.css';
 import './neural-rail.css';
 
+const Dashboard = lazy(() => import('./dashboard/Dashboard'));
+
 const pages = [
+  { path: '/dashboard', label: 'Command Center', title: 'Research Command Center', Page: Dashboard },
   { path: '/workspace', label: 'Workspace', mobileLabel: 'Workspace', title: 'MRI Analysis', Page: null },
   { path: '/anatomy', label: 'Anatomy Explorer', mobileLabel: 'Anatomy', Page: Anatomy },
   { path: '/models', label: 'Model Intelligence', mobileLabel: 'Models', Page: Models },

@@ -2,6 +2,7 @@
 import { Link, matchPath, NavLink, useLocation } from 'react-router';
 
 const icons: Record<string, string> = {
+  '/dashboard': 'M3 3h18v18H3zM3 9h18M9 9v12m3-4 2-3 2 2 3-4',
   '/workspace': 'M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M7 12h3l2-3 2 6 2-3h1',
   '/anatomy': 'M12 20v-4m0-2V4m0 11c-3 2-7 0-7-3a4 4 0 0 1 1-7c1-2 4-3 6-1 2-2 5-1 6 1a4 4 0 0 1 1 7c0 3-4 5-7 3Z',
   '/models': 'm12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5',

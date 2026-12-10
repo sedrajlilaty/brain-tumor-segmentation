@@ -4,14 +4,14 @@ import { Outlet, useLocation, useMatch, useOutletContext } from 'react-router';
 import { useBackendStatus, type BackendStatus } from './api/useBackendStatus';
 import type { ModelStatus } from './api/contracts';
 
-const connectionLabels = {
+export const connectionLabels = {
   loading: 'Connecting to backend',
   connected: 'Backend connected',
   unreachable: 'Backend unreachable',
   unexpected: 'Unexpected API response',
 };
 
-const readinessLabels = {
+export const readinessLabels = {
   loading: 'Checking model readiness',
   ready: 'Model ready',
   not_ready: 'Model unavailable',
@@ -19,7 +19,7 @@ const readinessLabels = {
   unexpected: 'Unexpected readiness response',
 };
 
-function StatusIndicator({ children, tone }: { children: string; tone: 'ready' | 'pending' | 'issue' }) {
+export function StatusIndicator({ children, tone }: { children: string; tone: 'ready' | 'pending' | 'issue' }) {
   return <span className="app-status" data-tone={tone} title={children}>{children}</span>;
 }
 

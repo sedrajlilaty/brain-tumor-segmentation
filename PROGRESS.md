@@ -2,9 +2,7 @@
 
 ## Current Status
 
-Current phase: FE-002 workspace implemented and verified locally
-
-Next decision: Review and approve FE-002 visual and functional behavior.
+FE-000R2, FE-003A and FE-003AR are visually and technically approved. DB-001V live verification is complete on the installed PostgreSQL 17.12 Windows service.
 
 The machine learning baseline is implemented, trained, evaluated, and validated for its documented research task.
 
@@ -32,7 +30,7 @@ The machine learning baseline is implemented, trained, evaluated, and validated 
 | GitHub repository | Completed |
 | Context engineering | Completed |
 | Backend | BE-001 through BE-006 verified locally |
-| Frontend | FE-000/FE-000R published. FE-001 and FE-002 verified locally |
+| Frontend | FE-000/FE-000R published. FE-001 and FE-002 verified locally. FE-000R2, FE-003A and FE-003AR are visually and technically approved. |
 | Database | DB-001, DB-001V and DB-002A through DB-002C are technically approved. Development PostgreSQL 17.12 is at the DB-002C revision. |
 | Public deployment | Not started |
 | Additional AI models | Not started |
@@ -410,6 +408,19 @@ Implemented locally on 2026-12-09 after pushing the approved checkpoint (`9e7f31
 - Ran `pytest -q -rs backend/tests backend/database_tests`: 76 passed, 0 failed and 3 skipped pending the test login. Ran `pytest -q -rs backend/integration_tests`: 7 passed, 0 failed and 1 skipped pending coordinated service control. CPU and CUDA each matched the standalone predictor on six validation samples with maximum absolute probability difference 0.0. Both environments passed `pip check`. `git diff --check` passed with Windows line-ending notices. `alembic heads` reported `0001_foundation`; live database revision remains unverified.
 - Pending administrator configuration, provisioning and authentication checks, followed by live access-boundary checks, transactions, pool and session cleanup, migrations and recovery. Domain schema decisions remain subject to review before DB-002.
 
+### FE-003A — Research Command Center
+
+Implemented locally on 2026-12-09. Visually and technically approved on 2026-12-10.
+
+- Added `/dashboard` to the Neural Rail and to More on mobile. The dashboard combines a synthetic research overview, 7- and 14-day analysis activity, recent imaging cases and a dated timeline with live system status and shortcuts to Workspace, Model Intelligence, Research Lab and Anatomy Explorer.
+- The lazy dashboard bundle uses a typed, read-only research repository with deterministic fixtures and abort-aware loading, empty and retry states. The route reuses the shell's live backend status and preserves the in-memory MRI Workspace across navigation. Future FastAPI research data can use another repository adapter once its contract is defined. Case records are read-only fixture rows pending the separate archive milestone.
+- Added `frontend/src/dashboard/` and `frontend/verification/dashboard.mjs`. Updated `frontend/src/main.tsx`, `frontend/src/NeuralRail.tsx`, `frontend/src/AppShell.tsx` and `DESIGN_SYSTEM.md`. Database foundation and PostgreSQL verification changes remain pending in the working tree.
+- Passed `npm.cmd --prefix frontend run lint` and `npm.cmd --prefix frontend run build`, including TypeScript. The dashboard added 3.01 kB of JavaScript and 2.27 kB of CSS gzip in its lazy bundle, plus 0.46 kB gzip for shared evidence utilities on a cold dashboard visit. The chart uses HTML and CSS with existing dependencies. Browser performance on physical devices remains unprofiled. Vite reported the existing React Router directive and large BrainScene chunk warnings.
+- Passed `node frontend/verification/dashboard.mjs` at 1366 × 768, 1440 × 900 and 1920 × 1080, with emulated iPad and Pixel 7 profiles and an additional 320 px phone viewport. The suite covered document and shell overflow, synthetic labels, live FastAPI ready and unavailable responses, offline proxy behavior, injected repository loading/error/retry/empty states, chart pointer/touch/keyboard controls, reduced motion, shortcut routing and retention of a completed live MRI analysis.
+- Passed `node frontend/verification/application.mjs --no-artifacts`, `node frontend/verification/rail.mjs` and `node frontend/verification/workspace.mjs --no-artifacts`. The workspace returned 1,304 positive pixels for the synthetic positive fixture and zero for the empty fixture across desktop, tablet and mobile.
+- The first concurrent verification run had a dashboard prediction timeout and a landing reduced-motion screenshot mismatch. The dashboard suite passed when rerun after the workspace suite, and `npm.cmd --prefix frontend test` passed in isolation.
+- Review files in `outputs/fe-003a/` include seven PNGs and `command-center.webm`. The interaction recording played in Chrome at 1280 × 800. No commit or push was created.
+
 ### FE-000R2 — Landing page composition and responsiveness
 
 Implemented and approved by the developer on 2026-12-09. Visual review is closed.
@@ -422,6 +433,20 @@ Implemented and approved by the developer on 2026-12-09. Visual review is closed
 - ESLint, TypeScript and the production build passed. Vite reported the existing React Router directive and large BrainScene chunk warnings.
 - The existing landing, application, Anatomy, Neural Rail, Workspace, Studio, Model and About, and Dashboard browser suites passed. Supplemental browser checks passed for mouse drag, modifier-wheel zoom, native wheel scrolling, and two-finger pinch. Workspace returned 1,304 positive pixels for the synthetic positive fixture and zero for the empty fixture on desktop, tablet and mobile.
 - The initial Anatomy regression run refreshed four ignored screenshots in the older `outputs/fe-002r/framing/` directory. Those views were recreated from the earlier source. The regression rerun wrote its captures under `outputs/fe-000r2/regression/`.
+
+### FE-003AR — Research Command Center visual refinement
+
+Implemented locally on 2026-12-09. Visually and technically approved on 2026-12-10.
+
+- Refined the synthetic metric strip, interactive activity chart, live model panel, workflow links, recent imaging cases and research timeline. The existing research fixtures remain the source of the totals and event details. The case rows reuse the approved illustrative synthetic MRI and stay read-only.
+- The model panel reads the existing registry input contract and service readiness. It links to historical model evidence in Model Intelligence. The registry response has no execution-device field. The Neural Rail, typed repository, pending landing and database work, API contracts and validated inference path were preserved.
+- The production build reports 3.50 kB JavaScript and 3.09 kB CSS gzip for the lazy dashboard, compared with 3.01 kB and 2.27 kB at FE-003A. The shared illustrative WebP is 29,240 bytes and is lazy-loaded by the case rows. Physical-device performance remains unmeasured.
+- The concurrent dashboard prediction returned HTTP 200 in 736 ms, and the landing reduced-motion screenshot comparison passed. A separate controlled prediction probe returned HTTP 200 in 395 ms, HTTP 429 in 4 ms with the admission slot held, and HTTP 200 in 449 ms after release. Shared API capacity can produce an immediate rejection during overlap. The prior prediction timeout and screenshot mismatch were not reproduced, and their exact causes remain unconfirmed. No timeout or screenshot baseline changes were made.
+- FE-003A screenshots are preserved under `outputs/fe-003ar/before/`. Updated desktop, tablet and mobile screenshots and the interaction recording are written under `outputs/fe-003ar/after/`.
+- TypeScript, ESLint and the production build passed. The landing, application and Neural Rail suites passed. Workspace passed in isolation after the concurrent cancellation check timed out. The isolated run confirmed cancellation and stale-result protection and produced 1,304 positive pixels for the positive fixture and zero for the empty fixture on desktop, tablet and mobile.
+- The final dashboard suite passed at 1280 × 720, 1366 × 768, 1440 × 900 and 1920 × 1080, plus emulated iPad, Pixel 7 and a 320 px phone. It verified the first viewport, chart range and input controls, data source labels, live ready/unavailable/offline states, repository fallbacks, shortcut navigation and completed MRI analysis retention. The final live prediction returned HTTP 200 in 477 ms. Chrome played the 1280 × 800 WebM to completion in 6.82 seconds.
+
+- GIT-004 sequential verification passed TypeScript, ESLint, the production build, and Chrome application, Neural Rail, Workspace and Dashboard checks.
 
 ### DB-002A — Core research ownership
 
