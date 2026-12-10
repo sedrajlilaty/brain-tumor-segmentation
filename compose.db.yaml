@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: neurovision_dev
+      POSTGRES_USER: neurovision_dev
+      POSTGRES_PASSWORD: ${NEUROVISION_LOCAL_DB_PASSWORD:?Set NEUROVISION_LOCAL_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "neurovision_dev", "-d", "neurovision_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  postgres_data:

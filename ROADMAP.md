@@ -83,16 +83,17 @@ A user can analyze a permitted MRI sample through the browser and inspect the re
 
 ## Phase 4 — Patient Registry and Case Archive
 
-Plan a protected research workflow for patient records and research cases. Confirm the data model, privacy controls, authorization and retention architecture before adding persistence or navigation.
+Build a protected, pseudonymous research workflow in incremental schema milestones.
 
-- [ ] Patient records with unique internal identifiers and scoped demographic fields.
-- [ ] Research case records with user-entered medical history and notes.
-- [ ] MRI studies, associated slices, and longitudinal study timelines.
-- [ ] AI analysis history with model version and execution metadata.
+- [x] DB-001 optional PostgreSQL engine, sessions, Alembic foundation and proposed schema.
+- [x] DB-001V live PostgreSQL verification. Verified secure provisioning, online migrations, transactions, pool behavior, and outage recovery on the installed PostgreSQL 17.12 Windows service.
+- [x] DB-002A core research ownership and participant models. Applied `0002_research_domain` locally after disposable PostgreSQL verification. Technically approved.
+- [x] DB-002B imaging case hierarchy with PostgreSQL project ownership checks, restrictive deletes and ordered child records. Technically approved.
+- [x] DB-002C immutable model versions, project-scoped slice runs, checked lifecycle and versioned segmentation results in `0004_analysis_domain`. Technically approved. Input provenance is incomplete until DB-002D.
+- [ ] DB-002D private artifact provenance. Review immutable input revisions and digests, scoped references, verified promotion and reconciliation, and the future publication boundary. Research notes and audit events require separate scope and privilege review.
 - [ ] Future research report generation from authorized case and study records.
-- [ ] PostgreSQL metadata storage, SQLAlchemy models, Alembic migrations, and database tests.
-- [ ] Separate protected storage for MRI and output artifacts with controlled references.
-- [ ] Authentication and role-based access control for records, studies, and artifacts.
+- [ ] Approve external identity, transactional membership changes, RLS, worker rights and retention before participant API exposure.
+- [ ] Authentication and role-based access control for records, studies and artifacts.
 - [ ] Audit logging, retention schedules, and controlled deletion procedures.
 
 ## Phase 5 — Public Deployment V1

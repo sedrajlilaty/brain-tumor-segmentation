@@ -33,7 +33,7 @@ The machine learning baseline is implemented, trained, evaluated, and validated 
 | Context engineering | Completed |
 | Backend | BE-001 through BE-006 verified locally |
 | Frontend | FE-000/FE-000R published. FE-001 and FE-002 verified locally |
-| Database | Not started |
+| Database | DB-001, DB-001V and DB-002A through DB-002C are technically approved. Development PostgreSQL 17.12 is at the DB-002C revision. |
 | Public deployment | Not started |
 | Additional AI models | Not started |
 
@@ -372,3 +372,102 @@ Next recommended task:
 - Backend verification passed with 54 API and unit tests, 7 baseline regression tests including CPU and CUDA, and `pip check`.
 - Frontend lint, type checking, production build, and Chrome landing, routing, anatomy, rail, workspace, studio, and Model Intelligence/About verification passed. Verification scripts now wait for the status refresh control and the reduced-motion canvas to settle, and check the current registry status label.
 - The frontend build reports a large 3D chunk and a React Router bundler directive warning. The backend suite reports a TestClient deprecation warning. The evaluation notebook remains a local modification.
+
+### DB-001 — Persistence architecture and database foundation
+
+Implemented locally on 2026-12-09 after pushing the approved checkpoint (`9e7f31e`, `6109d11`) to `origin/main`. DB-001 is technically approved.
+
+- Added optional PostgreSQL configuration, one lazy engine per configured process, a request-scoped session dependency, an internal connectivity probe and explicit transaction ownership. The stateless prediction routes use no database connection.
+- Added the Alembic revision chain with empty domain metadata, a credential-free environment example, a loopback-only development Compose file and a standalone persistence dependency set. The project backend virtual environment was updated with SQLAlchemy 2.1.10, Alembic 1.20.1 and Psycopg 3.3.10 with its binary wheel. `pip check` passed.
+- `pytest -q -rs backend/tests backend/database_tests` reported 73 passed and 3 skipped. This covered validated settings, rejected DSNs, session disposal, connection refusal, and offline migration SQL. The three live PostgreSQL tests cover connectivity, transaction commit/rollback and live migration behavior when a disposable database is provided.
+- `alembic -c backend/alembic.ini heads` reported `0001_foundation`. Offline `upgrade head --sql` created and populated `alembic_version`. Offline `downgrade head:base --sql` removed the revision row. PostgreSQL, Docker and an installed WSL environment were unavailable on this Windows host. No SQLite substitute or system software installation was used.
+- `pytest -q -rs backend/integration_tests` passed all seven tests, including CPU and CUDA parity, with the database configured and unreachable. Live HTTP liveness and model readiness returned `ok` and `ready` under the same condition.
+- `node frontend/verification/application.mjs --no-artifacts` and `node frontend/verification/workspace.mjs --no-artifacts` passed against that live API. Desktop, tablet and mobile returned 1,304 predicted positive pixels for the positive synthetic fixture and zero for the empty synthetic fixture. The Alembic template also generated compilable Python in a temporary directory.
+- [DATABASE_DESIGN.md](DATABASE_DESIGN.md) contains the proposed entities and ERD, artifact storage and recovery design, PowerShell setup, and pending decisions on authorization, data retention and scope. Domain tables, protected storage and participant workflows await architectural approval.
+
+### DB-001V - Architecture review and verification status
+
+- Reviewed DB-001 and refined the proposed schema, ERD, project isolation, authorization, imaging hierarchy and artifact lifecycle in DATABASE_DESIGN.md. Recorded the proposed decisions in ADR-020 and kept the live verification milestone open in ROADMAP.md.
+- PostgreSQL 17.12 is now installed. The installed Windows service is running and was observed listening on `0.0.0.0:5432`. The developer manually verified administrator access. Secure provisioning and the service-specific checks still require a loopback-only binding, the dedicated databases and roles, and the private passfile.
+- Ran `pytest -q -rs backend/tests backend/database_tests` in the backend virtual environment. 73 passed, 0 failed and 3 skipped. The skipped cases are live PostgreSQL connectivity and pool return, commit/rollback and session cleanup, and online upgrade/downgrade. Offline migration SQL and the unavailable-endpoint lifespan test passed. The backend emitted the existing Starlette TestClient deprecation warning.
+- Ran `pytest -q -rs backend/integration_tests` through the ML virtual environment with the backend test packages on the import path. All 7 passed with persistence disabled and all 7 passed again with a configured but unreachable loopback endpoint. Both runs included CPU and CUDA parity. No failures or skips. Backend `pip check` passed.
+- Verified against an isolated PostgreSQL 17.12 Windows cluster bound to `127.0.0.1:55432` with SCRAM authentication. Both dedicated roles lacked elevated attributes and were denied CONNECT to the other's database. `pip check` passed. The backend and database suite passed all 79 tests, including live connectivity, pool return, commit, rollback, session cleanup, and transactional online migrations.
+- Alembic CLI applied `0001_foundation` to the development database and passed `check`. The disposable test database passed upgrade, downgrade to zero revision rows, re-upgrade to `0001_foundation`, and `check`.
+- The outage test passed across a real stop and restart of the isolated PostgreSQL process. The same checkpoint-loaded app returned identical health, readiness, validation and prediction responses before, during and after the outage. The database probe produced a controlled failure, then recovered through the original engine with zero checked-out connections. The scratch cluster and its credentials were removed. The remaining service-specific checks are tracked in ROADMAP.md. Domain persistence remains proposed.
+
+#### Installed Windows service verification
+
+- Verified both installed-service logins against PostgreSQL 17.12. Windows showed only `127.0.0.1:5432` listening and libpq required SCRAM-SHA-256. Each dedicated role owned its own database, lacked administrative attributes, and had neither CONNECT nor TEMPORARY on the other database. PUBLIC lacked CONNECT and TEMPORARY on both databases. The private passfile was ignored by Git and had ACL inheritance disabled. The first two fresh connections reported `Asia/Damascus` as the effective time zone.
+- Applied `0001_foundation` to development. The disposable test database reached head, returned to base with zero revision rows, and returned to head. Alembic `check` passed in both databases.
+- Ran the backend and database suite against the installed service with `pytest -q -rs -p no:cacheprovider --basetemp=<fresh-directory> backend/tests backend/database_tests`: 79 passed. The first full run had seven setup errors caused by Windows ACLs on pytest's default temporary directory. The rerun used a fresh directory. `pip check` passed.
+- Ran `pytest -q -s -p no:cacheprovider --basetemp=<fresh-directory> backend/integration_tests` in the ML environment with the outage test enabled: 8 passed. The developer stopped and restarted the Windows service after the test prompts. The original checkpoint-loaded app returned identical health, readiness, validation and prediction responses before, during and after the outage. The probe failed with the controlled database-unavailable error during the outage, recovered through the original engine and pool, and returned all checked-out connections. CPU and CUDA parity passed.
+- After restart, independent SCRAM connections confirmed UTC and `0001_foundation` in both databases. The Windows service was restored to Running. DB-001V is closed. Domain work remains subject to its separate review.
+
+#### Initial native PostgreSQL checks
+
+- Confirmed PostgreSQL 17.12 client and server binaries, the running `postgresql-x64-17` service, and acceptance of connections on port 5432. Windows reported wildcard IPv4 and IPv6 listeners. Loopback-only configuration and effective SCRAM rules require the administrator session. The ignored local passfile was absent when checked.
+- Hardened the live tests with a dedicated loopback database and role allowlist plus server-side identity checks. Added explicit checkout and return assertions and online re-upgrade verification. Added an opt-in checkpoint-loaded integration test for service outage and recovery, including TIFF validation and stable inference response equality.
+- Ran `pytest -q -rs backend/tests backend/database_tests`: 76 passed, 0 failed and 3 skipped pending the test login. Ran `pytest -q -rs backend/integration_tests`: 7 passed, 0 failed and 1 skipped pending coordinated service control. CPU and CUDA each matched the standalone predictor on six validation samples with maximum absolute probability difference 0.0. Both environments passed `pip check`. `git diff --check` passed with Windows line-ending notices. `alembic heads` reported `0001_foundation`; live database revision remains unverified.
+- Pending administrator configuration, provisioning and authentication checks, followed by live access-boundary checks, transactions, pool and session cleanup, migrations and recovery. Domain schema decisions remain subject to review before DB-002.
+
+### DB-002A — Core research ownership
+
+Implemented on 2026-12-09 and technically approved.
+
+- Added typed SQLAlchemy models and migration `0002_research_domain` for users, projects, memberships and synthetic participants. PostgreSQL enforces project and user references, restrictive parent deletion, allowed roles and lifecycle fields, membership uniqueness and project-scoped pseudonym uniqueness.
+- `pytest -q -rs -p no:cacheprovider --basetemp=<fresh-directory> backend/tests backend/database_tests` passed 83 tests in the backend environment with zero failures and skips. The suite verified upgrade from foundation, downgrade to foundation and base, re-upgrade, Alembic consistency, UUIDs, UTC, lifecycle constraints, rollback, pool return and overlapping duplicate inserts in the dedicated test database. The existing Starlette TestClient deprecation warning appeared.
+- Applied `alembic -c backend/alembic.ini upgrade head` to development after the test suite passed. `current` reported `0002_research_domain` and `check` found no pending operations. All four development tables contained zero rows. Both native PostgreSQL 17.12 logins reported UTC and lacked superuser and BYPASSRLS.
+- `pytest -q -s -rs -p no:cacheprovider --basetemp=<fresh-directory> backend/integration_tests` passed all eight tests in the ML environment, including real stop and restart of a temporary loopback PostgreSQL process. CPU and CUDA each matched the standalone predictor on six validation samples with a maximum absolute difference of 0.0. During the outage the same checkpoint-loaded API returned identical stable health, readiness, TIFF validation and segmentation results, and its original pool recovered.
+- The first combined run reported 89 passed, one failure and one skip. The startup subprocess clears `PYTHONPATH` and could not import FastAPI from the ML environment, and the outage test was opt-in. The environment-specific runs above resolved both and used fresh writable pytest directories.
+- DB-001/001V checkpoint paths are `.gitignore` (database example exception), `backend/.env.database.example`, `backend/alembic.ini`, `backend/requirements-db.txt`, `compose.db.yaml`, `backend/app/main.py`, `backend/app/database/{__init__,settings,session}.py`, `backend/migrations/{env.py,script.py.mako,versions/0001_foundation.py}`, `backend/database_tests/{test_database,test_postgres}.py`, and the outage test and its imports in `backend/integration_tests/test_baseline_regression.py`. Include the pre-DB-002A persistence design, architecture and roadmap hunks, ADR-019/020, and the DB-001/001V progress sections. Use the foundation versions of shared files from before DB-002A and select database-only documentation hunks. Keep the frontend, notebook and local verification material outside that checkpoint. The index is untouched.
+- Review the identity provider, lifecycle semantics, owner-lock protocol, RLS and worker privileges before participant APIs. DB-002B proposes the case, study, series and slice hierarchy with composite project-scoped foreign keys.
+
+## 2026-12-10 DB-002B imaging hierarchy
+
+- Added the SQLAlchemy case, study, series and slice models and Alembic revision `0003_imaging_domain`. The revision adds four tables and the participant composite target key. Synthetic PostgreSQL tests cover ownership at each parent link, identifier uniqueness, UUIDv4 and UTC timestamps, archival, restrictive deletes, ordered slices, negative dimensions and indices, rollback, duplicate insertion under contention and pool return.
+- Both local databases reported PostgreSQL 17.12 (`170012`) and UTC. In `neurovision_test`, upgrade, downgrade and re-upgrade preserved the seeded rows in all four core tables and passed Alembic metadata checks. The migration tests use isolated schemas with a guarded database and role. The forward migration then succeeded on `neurovision_dev`. Alembic reported `0003_imaging_domain (head)` and no pending upgrade operations. All eight development domain tables contained zero rows.
+- Backend and database suites had 108 passes, zero failures and zero skips. The existing Starlette TestClient deprecation warning appeared. The ML suite had seven passes, zero failures and one skip for the opt-in PostgreSQL service outage test. CPU and CUDA each matched the standalone predictor on six validation slices with a maximum absolute probability difference of 0.0. The database-unavailable backend test ran with liveness and readiness checks.
+- Run startup and database tests in `.venv-backend`. The isolated startup subprocess clears `PYTHONPATH` and needs FastAPI installed in the interpreter's own environment. Run trusted-checkpoint integration tests in `.venv` with backend site-packages on `PYTHONPATH`. The existing checkpoint and validation manifest are required for parity, and the CUDA case needs a working CUDA runtime.
+
+### Verification commands
+
+Set the existing `PGPASSFILE`, `NEUROVISION_TEST_DATABASE_URL` and development `NEUROVISION_DATABASE_URL` per the local setup in [DATABASE_DESIGN.md](DATABASE_DESIGN.md). Use a fresh writable pytest path on every run.
+
+```powershell
+.venv-backend/Scripts/python -B -m pytest -q -rs -p no:cacheprovider --basetemp="outputs/pytest-db002b-$([guid]::NewGuid().ToString('N'))" backend/tests backend/database_tests
+$env:PYTHONPATH = (Resolve-Path '.venv-backend/Lib/site-packages').Path
+.venv/Scripts/python -B -m pytest -q -s -rs -p no:cacheprovider --basetemp="outputs/pytest-db002b-ml-$([guid]::NewGuid().ToString('N'))" backend/integration_tests
+.venv-backend/Scripts/python -m alembic -c backend/alembic.ini upgrade 0003_imaging_domain
+.venv-backend/Scripts/python -m alembic -c backend/alembic.ini current
+.venv-backend/Scripts/python -m alembic -c backend/alembic.ini check
+```
+
+Review the imaging schema before DB-002C. Proposed scope includes immutable model versions and slice input identity, project-scoped historical runs, idempotency, transactional result publication and a versioned metrics schema. Review how durable input provenance will depend on private artifacts. Identity provider, runtime and worker role grants, RLS, retention and authorized purge remain open.
+
+## 2026-12-10 DB-002C immutable model versions and analysis history
+
+- Added `ModelVersion`, `AnalysisRun` and `AnalysisResult` in revision `0004_analysis_domain`, following `0003_imaging_domain`. The catalog builder uses baseline registry metadata and hashes supplied trusted checkpoint bytes. The migration seeds no catalog entries. The run records its project, slice, model version, requesting user, selected device and expected result schema.
+- PostgreSQL rejects cross-project slice references, invalid lifecycle and time combinations, run identity rewrites, and updates, deletions or truncation of published history. A unique result FK binds publication to a successful run with the matching schema. A deferred constraint rejects success without a result at commit. Result metrics preserve percentage, pixel, score and millisecond units. Component JSONB has a 64-entry cap, exact numeric fields, and geometry and aggregate checks.
+- The PostgreSQL 17.12 disposable suite verified direct SQL mutation rejection, duplicate publication and terminal-state contention on overlapping transactions, transaction rollback, pool return, round trips and preservation of seeded rows in all eight existing domain tables. `alembic check` matched metadata. The separately guarded development upgrade ran forward from `0003_imaging_domain` after the disposable suite passed. PostgreSQL reported UTC, `0004_analysis_domain (head)`, no pending upgrade operations and zero rows in all 11 domain tables after commit.
+- Backend and database suites reported 160 passed, zero failures and zero skips with the existing Starlette TestClient deprecation warning. The ML integration suite reported seven passed and one skipped, with zero failures. CPU and CUDA each matched the standalone predictor on six validation slices with maximum absolute probability difference 0.0. The coordinated service-stop outage case was skipped. The backend connection-refusal case ran. Frontend TypeScript type checking passed.
+- Reproducibility remains incomplete until an immutable private input artifact revision and digest bind to each run. DB-002C is technically approved. The proposed next increment covers private artifact identity and promotion and reconciliation design. Tracked decisions include identity binding, runtime and worker roles, RLS, offboarding, retention and audited purge, plus the service protocols for claims, fencing, idempotency and authorization.
+
+### Verification commands
+
+Use the protected passfile and guarded development and test targets from [DATABASE_DESIGN.md](DATABASE_DESIGN.md). Local commands used the repository's backend and ML Python environments and fresh writable pytest paths.
+
+```powershell
+.venv-backend/Scripts/python -B -m pytest -q -rs -p no:cacheprovider --basetemp="outputs/pytest-db002c-$([guid]::NewGuid().ToString('N'))" backend/tests backend/database_tests
+$env:PYTHONPATH = (Resolve-Path '.venv-backend/Lib/site-packages').Path
+.venv/Scripts/python -B -m pytest -q -s -rs -p no:cacheprovider --basetemp="outputs/pytest-db002c-ml-$([guid]::NewGuid().ToString('N'))" backend/integration_tests
+npm.cmd --prefix frontend run typecheck
+```
+
+The forward migration used Alembic's `upgrade(config, "0004_analysis_domain")` with a transaction-bound connection after asserting the development database, roles, version, timezone, initial revision and row counts. `current` and `check` ran after commit.
+
+## 2026-12-10 SEC-001 credential audit remediation
+
+- Replaced the PostgreSQL example password placeholder with the documented passwordless URL and protected `PGPASSFILE` authentication. The database configuration tests retain a synthetic encoded password on a reserved `.invalid` hostname for parsing and redaction coverage. The connection-refusal test uses a separate passwordless loopback URL.
+- Backend and configuration unit tests passed 73 checks. The initial sandboxed live run could not use the protected passfile. With approved access, the guarded PostgreSQL and backend suite passed 160 checks. Development reported `0004_analysis_domain`, with no Alembic metadata differences. Read-only catalog inspection confirmed the lifecycle and immutability triggers, the initially deferred publication constraint trigger, and the component validation constraint.
+- The private passfile remains ignored and untracked. The evaluation notebook SHA-256 and unrelated database and frontend files matched their pre-remediation hashes. The Git index remained empty.
+- The baseline ML integration suite passed seven checks outside the sandbox and skipped the opt-in PostgreSQL outage test. The initial sandboxed attempt failed at collection when Windows Application Control blocked the existing PyTorch DLL.

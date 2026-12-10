@@ -37,6 +37,7 @@ logs/
 # Environment and secrets
 .env
 .env.*
+!backend/.env.database.example
 kaggle.json
 *.pem
 

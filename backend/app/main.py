@@ -2,6 +2,7 @@ import asyncio
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 import logging
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -31,19 +32,28 @@ def create_app(
     baseline = registry.register(adapter)
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI):
+    async def lifespan(app: FastAPI):
+        dsn = os.environ.get("NEUROVISION_DATABASE_URL")
+        if dsn:
+            from .database.session import Database
+            from .database.settings import DatabaseSettings
+
+            app.state.database = Database(DatabaseSettings.from_environment(dsn))
         checkpoint_path = settings.checkpoint_path
-        if checkpoint_path is not None:
-            try:
-                baseline.instance = await run_in_threadpool(
-                    adapter.load, checkpoint_path, settings.model_device
-                )
-            except Exception:
-                logger.exception("Baseline model initialization failed")
         try:
+            if checkpoint_path is not None:
+                try:
+                    baseline.instance = await run_in_threadpool(
+                        adapter.load, checkpoint_path, settings.model_device
+                    )
+                except Exception:
+                    logger.exception("Baseline model initialization failed")
             yield
         finally:
             baseline.instance = None
+            if app.state.database is not None:
+                database, app.state.database = app.state.database, None
+                await run_in_threadpool(database.close)
 
     application = FastAPI(
         title="NeuroVision AI",
@@ -52,6 +62,7 @@ def create_app(
         lifespan=lifespan,
     )
     application.state.prediction_capacity = asyncio.Semaphore(settings.max_concurrent_predictions)
+    application.state.database = None
     application.state.settings = settings
     application.state.model_registry = registry
     application.include_router(router)

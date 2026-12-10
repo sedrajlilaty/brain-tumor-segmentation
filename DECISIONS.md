@@ -159,7 +159,7 @@ Consequences:
 
 ## ADR-009 — PostgreSQL Persistence
 
-Status: Accepted architecture, implementation pending
+Status: Accepted. Foundation and metadata domains through DB-002C are implemented.
 
 Decision:
 
@@ -304,6 +304,36 @@ Status: Implemented
 
 Use React Router in declarative browser mode for shared internal navigation, direct URLs, and active route semantics. Keep API access in an environment-configured fetch client with explicit wire contracts and runtime response checks. The shell shares one cancellable status check with its pages. It refreshes on entry and on explicit request. TanStack Query provides shared caching, mutations, and background refetch controls. This increment has one status consumer tree and a manual refresh policy, so a small React hook is sufficient.
 
+## ADR-019 — Optional PostgreSQL foundation
+
+Status: Foundation implemented and technically approved.
+
+Use one lazily connecting SQLAlchemy engine per configured API process with bounded pooling and short connection timeouts. Use explicit service-level transactions and close each request session. Validate the PostgreSQL DSN with Pydantic and keep credentials out of Alembic configuration. Apply migrations as an explicit step. The first revision introduces only Alembic bookkeeping. The stateless MRI workflow and liveness and readiness contracts remain independent of persistence.
+
+Propose pseudonymous, project-owned research metadata in PostgreSQL and private binary artifacts behind generated storage keys. Keep analysis runs and results historical and separate from researcher notes. See [DATABASE_DESIGN.md](DATABASE_DESIGN.md) for the proposed ERD, storage recovery and unresolved controls.
+
+## ADR-020 — Project isolation and live PostgreSQL verification
+
+Status: DB-001 and DB-001V are technically approved. Installed-service verification is complete on PostgreSQL 17.12. Domain authorization and privacy decisions remain proposed.
+
+Use separate native loopback-only PostgreSQL development and disposable test databases with separate non-superuser roles. Run destructive Alembic verification only against the disposable test database. Shared deployment requires distinct migration and runtime privileges.
+
+The local test suite verifies the configured target and both server-side role identities before running write or migration tests. Before exposing persistence or adding dependent workflows, review membership concurrency, RLS bootstrap, worker identity, enforcement of immutable provenance, and purge and audit authority.
+
+Use UUIDs, UTC timestamps, project-scoped relationships and synthetic participant pseudonyms. Require authentication and Owner, Researcher or Viewer authorization before participant CRUD. Propose composite project foreign keys and PostgreSQL row-level security with transaction-local context. Each analysis run references immutable inputs and a model version. Research notes, model results and content-free audits have separate lifecycles. Keep artifacts private and use durable promotion and deletion tasks. Add a series level to the proposed imaging hierarchy while keeping the initial run contract slice-based.
+
+Identity integration, policy implementation, purge authority, retention periods, and backup and artifact reconciliation behavior require review. See [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
+
+## ADR-021 — Core research ownership
+
+Status: DB-002A technically approved.
+
+Use a minimal local user identity and resolve project ownership through memberships. Store one revocable membership per project and user with a checked role. Preserve the membership row on revocation. Archive projects and participants with lifecycle timestamps and reserve archived participant pseudonyms within their projects. Require restrictive foreign keys and constrain participant provenance to synthetic.
+
+Keep project and participant identifiers case-sensitive. Use application-generated UUIDv4 identifiers and random participant pseudonyms, database creation timestamps, and SQLAlchemy-maintained update timestamps. Require service transactions for first-owner creation, last-owner protection and offboarding. Reserve descendant composite foreign keys for the imaging hierarchy.
+
+Review external identity mapping, lifecycle permissions, membership locking, RLS bootstrap and worker scope before enabling participant APIs. See [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
+
 ## ADR Template
 
 ### ADR-XXX — Decision Title
@@ -323,3 +353,21 @@ Consequences:
 Validation:
 
 Date:
+
+## ADR-022 — Project-scoped imaging hierarchy
+
+Status: DB-002B technically approved.
+
+Use `cases`, `mri_studies`, `mri_series` and `mri_slices` in revision `0003_imaging_domain`. Scope case codes to the project as required by DB-002B. Keep the approved creator attribution and use restrictive composite project/parent FKs throughout the imaging hierarchy. Reserve each identifier through archival and retain descendant records. Use study-level modality, series-level representation profile and nullable slice dimensions and channel count. Defer acquisition timing pending privacy approval and geometry pending verified metadata and a validated coordinate contract.
+
+Composite FKs enforce ownership consistency. Runtime and worker grants, identity binding, RLS, archive visibility, retention and authorized purge remain design decisions. Review these before persisted research data is exposed. See [DATABASE_DESIGN.md](DATABASE_DESIGN.md) for the schema and geometry extension.
+
+## ADR-023 — Immutable model identity and atomic result publication
+
+Status: DB-002C technically approved.
+
+Store one catalog row per model key and version with versioned input, preprocessing and output contract identifiers, verified settings and a checkpoint SHA-256. Keep catalog identity independent of readiness and future retirement policy. A run fixes the catalog version, output schema, logical slice and requested device. The requesting user is attribution. Composite foreign keys enforce project and schema consistency.
+
+Use direct-SQL lifecycle and immutability triggers, a unique result per run, a foreign key to successful runs, and a deferred check that successful runs have a result. Use typed baseline metrics and bound the sole JSONB collection to the existing component schema. Cancelled and failed attempts remain historical. A retry creates a new attempt. Input provenance is incomplete until DB-002D binds private immutable artifacts and their digests to runs.
+
+Keep worker claiming and fencing, transactional authorization, submission idempotency and artifact publication boundaries in the future service design. Identity-provider binding, runtime and worker roles, RLS, retention, offboarding and authorized purge require separate review. See [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
