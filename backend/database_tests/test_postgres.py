@@ -104,36 +104,37 @@ def test_upgrade_and_downgrade_on_postgres(database):
             foundation = set(inspect(connection).get_table_names())
             assert foundation == {"alembic_version"}
             command.upgrade(config, "head")
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0004_analysis_domain"
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0006_publication_integrity"
             assert set(inspect(connection).get_table_names()) == foundation | {
                 "users", "research_projects", "project_memberships", "research_participants",
                 "cases", "mri_studies", "mri_series", "mri_slices",
                 "model_versions", "analysis_runs", "analysis_results",
+                "private_artifacts", "analysis_output_artifacts", "research_notes", "audit_events",
             }
             command.check(config)
             command.downgrade(config, "0001_foundation")
             assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0001_foundation"
             assert set(inspect(connection).get_table_names()) == foundation
             command.upgrade(config, "head")
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0004_analysis_domain"
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0006_publication_integrity"
             command.check(config)
             command.downgrade(config, "base")
             assert connection.scalar(text("SELECT count(*) FROM alembic_version")) == 0
             command.upgrade(config, "head")
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0004_analysis_domain"
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0006_publication_integrity"
             transaction.rollback()
     assert database.engine.pool.checkedout() == 0
 
 
 @pytest.fixture
-def research_schema(database):
+def research_schema(database, request):
     schema = f"research_test_{uuid4().hex}"
     config = Config(str(ALEMBIC_INI))
     with database.engine.begin() as connection:
         connection.execute(text(f"CREATE SCHEMA {schema}"))
         connection.execute(text(f"SET LOCAL search_path TO {schema}"))
         config.attributes["connection"] = connection
-        command.upgrade(config, "head")
+        command.upgrade(config, getattr(request, "param", "head"))
     try:
         yield schema
     finally:

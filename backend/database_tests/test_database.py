@@ -67,11 +67,14 @@ def test_offline_upgrade_and_downgrade_without_credentials(monkeypatch):
     assert "0002_research_domain" in sql
     assert "0003_imaging_domain" in sql
     assert "0004_analysis_domain" in sql
-    assert sql.count("CREATE TABLE") == 12
+    assert "0005_artifacts_notes_audit" in sql
+    assert "0006_publication_integrity" in sql
+    assert sql.count("CREATE TABLE") == 16
     for table in (
         "users", "research_projects", "project_memberships", "research_participants",
         "cases", "mri_studies", "mri_series", "mri_slices",
         "model_versions", "analysis_runs", "analysis_results",
+        "private_artifacts", "analysis_output_artifacts", "research_notes", "audit_events",
     ):
         assert f"CREATE TABLE {table} (" in sql
         assert f"DROP TABLE {table};" in sql

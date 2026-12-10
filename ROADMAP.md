@@ -89,8 +89,8 @@ Build a protected, pseudonymous research workflow in incremental schema mileston
 - [x] DB-001V live PostgreSQL verification. Verified secure provisioning, online migrations, transactions, pool behavior, and outage recovery on the installed PostgreSQL 17.12 Windows service.
 - [x] DB-002A core research ownership and participant models. Applied `0002_research_domain` locally after disposable PostgreSQL verification. Technically approved.
 - [x] DB-002B imaging case hierarchy with PostgreSQL project ownership checks, restrictive deletes and ordered child records. Technically approved.
-- [x] DB-002C immutable model versions, project-scoped slice runs, checked lifecycle and versioned segmentation results in `0004_analysis_domain`. Technically approved. Input provenance is incomplete until DB-002D.
-- [ ] DB-002D private artifact provenance. Review immutable input revisions and digests, scoped references, verified promotion and reconciliation, and the future publication boundary. Research notes and audit events require separate scope and privilege review.
+- [x] DB-002C immutable model versions, project-scoped slice runs, checked lifecycle and versioned segmentation results in `0004_analysis_domain`.
+- [x] DB-002D private artifact metadata, immutable input provenance, complete segmentation publication, research notes and append-only audit foundation in `0005_artifacts_notes_audit`. DB-002D-R1 adds the publication transaction guard in `0006_publication_integrity`. Technically approved. Production deployment requires the backup and restore verification gate in DATABASE_DESIGN.md. Private storage operations, reconciliation workers and authorization remain future service work.
 - [ ] Future research report generation from authorized case and study records.
 - [ ] Approve external identity, transactional membership changes, RLS, worker rights and retention before participant API exposure.
 - [ ] Authentication and role-based access control for records, studies and artifacts.

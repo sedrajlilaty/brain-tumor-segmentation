@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, Double, ForeignKey, ForeignKeyConstraint, Index, Text, UniqueConstraint, func
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, Double, FetchedValue, ForeignKey, ForeignKeyConstraint, Index, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -230,6 +230,13 @@ class AnalysisRun(Base):
     __tablename__ = "analysis_runs"
     __table_args__ = (
         UniqueConstraint("id", "state", "output_schema_version"),
+        UniqueConstraint("project_id", "id"),
+        ForeignKeyConstraint(
+            ["project_id", "slice_id", "input_artifact_id"],
+            ["private_artifacts.project_id", "private_artifacts.slice_id", "private_artifacts.id"],
+            name="fk_analysis_runs_input_artifact", ondelete="RESTRICT",
+        ),
+        Index("ix_analysis_runs_input_artifact", "project_id", "slice_id", "input_artifact_id"),
         ForeignKeyConstraint(
             ["project_id", "slice_id"], ["mri_slices.project_id", "mri_slices.id"],
             ondelete="RESTRICT",
@@ -264,6 +271,7 @@ class AnalysisRun(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     project_id: Mapped[UUID] = mapped_column(ForeignKey("research_projects.id", ondelete="RESTRICT"))
     slice_id: Mapped[UUID]
+    input_artifact_id: Mapped[UUID]
     model_version_id: Mapped[UUID]
     output_schema_version: Mapped[str] = mapped_column(Text)
     requested_by_user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
@@ -317,6 +325,7 @@ class AnalysisResult(Base):
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     run_id: Mapped[UUID]
+    publication_xid: Mapped[str | None] = mapped_column(String(20), server_default=FetchedValue())
     run_state: Mapped[str] = mapped_column(Text, server_default="succeeded")
     schema_version: Mapped[str] = mapped_column(Text, server_default="segmentation_metrics_v1")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -330,3 +339,126 @@ class AnalysisResult(Base):
     inference_time_ms: Mapped[float] = mapped_column(Double)
     components: Mapped[list[dict[str, int | float]]] = mapped_column(JSONB)
     components_truncated: Mapped[bool]
+
+
+class PrivateArtifact(Base):
+    __tablename__ = "private_artifacts"
+    __table_args__ = (
+        UniqueConstraint("storage_key"),
+        UniqueConstraint("project_id", "slice_id", "id"),
+        UniqueConstraint("project_id", "run_id", "kind", "id"),
+        ForeignKeyConstraint(
+            ["project_id", "slice_id"], ["mri_slices.project_id", "mri_slices.id"],
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["project_id", "run_id"], ["analysis_runs.project_id", "analysis_runs.id"],
+            name="fk_private_artifacts_run", use_alter=True, ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "(kind = 'original_tiff' AND content_type = 'image/tiff' "
+            "AND slice_id IS NOT NULL AND run_id IS NULL) OR "
+            "(kind IN ('binary_mask', 'flair_image', 'overlay_image', 'probability_map_visualization') "
+            "AND content_type = 'image/png' AND slice_id IS NULL AND run_id IS NOT NULL)",
+            name="purpose",
+        ),
+        CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="digest"),
+        CheckConstraint("byte_length BETWEEN 1 AND 67108864", name="byte_length"),
+        CheckConstraint(
+            "state IN ('pending', 'failed', 'verified', 'available', 'delete_requested', 'deleted')",
+            name="state",
+        ),
+        Index(None, "state", "state_changed_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("research_projects.id", ondelete="RESTRICT"))
+    slice_id: Mapped[UUID | None]
+    run_id: Mapped[UUID | None]
+    kind: Mapped[str] = mapped_column(Text)
+    storage_key: Mapped[UUID] = mapped_column(server_default=func.gen_random_uuid())
+    content_type: Mapped[str] = mapped_column(Text)
+    byte_length: Mapped[int] = mapped_column(BigInteger)
+    sha256: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    state: Mapped[str] = mapped_column(Text, server_default="pending")
+    state_changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    available_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AnalysisOutputArtifact(Base):
+    __tablename__ = "analysis_output_artifacts"
+    __table_args__ = (
+        Index(None, "artifact_id"),
+        ForeignKeyConstraint(
+            ["project_id", "run_id", "role", "artifact_id"],
+            ["private_artifacts.project_id", "private_artifacts.run_id", "private_artifacts.kind", "private_artifacts.id"],
+            name="fk_analysis_output_artifacts_artifact", ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "role IN ('binary_mask', 'flair_image', 'overlay_image', 'probability_map_visualization')",
+            name="role",
+        ),
+    )
+
+    run_id: Mapped[UUID] = mapped_column(ForeignKey("analysis_results.run_id", ondelete="RESTRICT"), primary_key=True)
+    role: Mapped[str] = mapped_column(Text, primary_key=True)
+    project_id: Mapped[UUID]
+    artifact_id: Mapped[UUID]
+
+
+class ResearchNote(ResearchRecord, Base):
+    __tablename__ = "research_notes"
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "case_id"], ["cases.project_id", "cases.id"], ondelete="RESTRICT"),
+        ForeignKeyConstraint(
+            ["project_id", "author_user_id"], ["project_memberships.project_id", "project_memberships.user_id"],
+            name="fk_research_notes_author", ondelete="RESTRICT",
+        ),
+        CheckConstraint("octet_length(body) <= 8192 AND body ~ '[^[:space:]]'", name="body"),
+        Index(None, "project_id", "case_id", "created_at"),
+        Index(None, "project_id", "author_user_id"),
+    )
+
+    project_id: Mapped[UUID]
+    case_id: Mapped[UUID]
+    author_user_id: Mapped[UUID]
+    body: Mapped[str] = mapped_column(Text)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AuditEvent(Base):
+    __tablename__ = "audit_events"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["project_id", "actor_user_id"], ["project_memberships.project_id", "project_memberships.user_id"],
+            name="fk_audit_events_actor", ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "(actor_kind = 'human' AND actor_user_id IS NOT NULL) OR "
+            "(actor_kind = 'system' AND actor_user_id IS NULL)",
+            name="actor",
+        ),
+        CheckConstraint(
+            "(event_type IN ('research_entity_created', 'research_entity_archived') "
+            "AND subject_kind IN ('project', 'participant', 'case', 'study', 'series', 'slice')) OR "
+            "(event_type IN ('analysis_requested', 'analysis_published') AND subject_kind = 'analysis_run') OR "
+            "(event_type IN ('artifact_accessed', 'artifact_state_changed') AND subject_kind = 'artifact') OR "
+            "(event_type IN ('membership_changed', 'authorization_changed') AND subject_kind = 'membership') OR "
+            "(event_type IN ('note_created', 'note_edited', 'note_archived') AND subject_kind = 'note')",
+            name="event_subject",
+        ),
+        CheckConstraint("isfinite(created_at)", name="created_at"),
+        Index(None, "project_id", "created_at", "id"),
+        Index(None, "project_id", "actor_user_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("research_projects.id", ondelete="RESTRICT"))
+    actor_kind: Mapped[str] = mapped_column(Text)
+    actor_user_id: Mapped[UUID | None]
+    event_type: Mapped[str] = mapped_column(Text)
+    subject_kind: Mapped[str] = mapped_column(Text)
+    subject_id: Mapped[UUID]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

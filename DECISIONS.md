@@ -159,7 +159,7 @@ Consequences:
 
 ## ADR-009 — PostgreSQL Persistence
 
-Status: Accepted. Foundation and metadata domains through DB-002C are implemented.
+Status: Accepted. Foundation and metadata domains through DB-002D are implemented.
 
 Decision:
 
@@ -368,6 +368,16 @@ Status: DB-002C technically approved.
 
 Store one catalog row per model key and version with versioned input, preprocessing and output contract identifiers, verified settings and a checkpoint SHA-256. Keep catalog identity independent of readiness and future retirement policy. A run fixes the catalog version, output schema, logical slice and requested device. The requesting user is attribution. Composite foreign keys enforce project and schema consistency.
 
-Use direct-SQL lifecycle and immutability triggers, a unique result per run, a foreign key to successful runs, and a deferred check that successful runs have a result. Use typed baseline metrics and bound the sole JSONB collection to the existing component schema. Cancelled and failed attempts remain historical. A retry creates a new attempt. Input provenance is incomplete until DB-002D binds private immutable artifacts and their digests to runs.
+Use direct-SQL lifecycle and immutability triggers, a unique result per run, a foreign key to successful runs, and a deferred check that successful runs have a result. Use typed baseline metrics and bound the sole JSONB collection to the existing component schema. Cancelled and failed attempts remain historical. A retry creates a new attempt. DB-002D adds exact input provenance and output publication constraints.
 
 Keep worker claiming and fencing, transactional authorization, submission idempotency and artifact publication boundaries in the future service design. Identity-provider binding, runtime and worker roles, RLS, retention, offboarding and authorized purge require separate review. See [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
+
+## ADR-024 ? Private artifact provenance and publication
+
+Status: Implemented in DB-002D and technically approved after DB-002D-R1.
+
+Use an immutable, slice-owned TIFF registration as the run input, with composite project ownership and database checks at queueing and claim. Require all four role-specific run-owned PNGs for a committed segmentation result. Lock artifact rows during eligibility checks and retain direct-SQL protection of historical metadata and links. Reject migration when legacy runs lack proven input identities.
+
+DB-002D-R1 retains deferred result and output checks and adds an immediate lifecycle guard in `0006_publication_integrity`. PostgreSQL stamps the immutable result with its epoch-qualified top-level transaction ID. A linked output can leave availability only after the publication transaction ends. This covers early constraint checks and savepoints while leaving later retention transitions available. The correction keeps the already-applied 0005 and rejects legacy publications with unavailable outputs for review.
+
+Use the artifact lifecycle row as durable reconciliation state. Storage services will verify bytes and retry operations using the reserved key. Keep provider integration and execution fencing outside this milestone. Keep notes editable until archival and keep typed, body-free audit events append-only. Review authenticated actor binding, runtime grants, RLS, audit readers, retention, holds and purge before exposure. See [DATABASE_DESIGN.md](DATABASE_DESIGN.md).

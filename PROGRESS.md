@@ -509,3 +509,58 @@ The forward migration used Alembic's `upgrade(config, "0004_analysis_domain")` w
 - Backend and configuration unit tests passed 73 checks. The initial sandboxed live run could not use the protected passfile. With approved access, the guarded PostgreSQL and backend suite passed 160 checks. Development reported `0004_analysis_domain`, with no Alembic metadata differences. Read-only catalog inspection confirmed the lifecycle and immutability triggers, the initially deferred publication constraint trigger, and the component validation constraint.
 - The private passfile remains ignored and untracked. The evaluation notebook SHA-256 and unrelated database and frontend files matched their pre-remediation hashes. The Git index remained empty.
 - The baseline ML integration suite passed seven checks outside the sandbox and skipped the opt-in PostgreSQL outage test. The initial sandboxed attempt failed at collection when Windows Application Control blocked the existing PyTorch DLL.
+
+## 2026-12-10 DB-002D private artifacts, research notes and audit
+
+- GIT-003 was published through `28386feecbbf1241aa37d6561549588e9bd3aa11`, following the database checkpoint at `d7eeeb85651c95dc83c61017f2fa7c1e7d754847`. GIT-004 subsequently published the approved FE-003A/003AR dashboard at `8a8312df6014cbb9a964fe4b412cb3847419fc9b`, the local and origin/main starting point for DB-002D.
+- Added `0005_artifacts_notes_audit` for private artifact registrations, immutable run input provenance, four required result output links, archival research notes and typed append-only audit events. The artifact row doubles as durable lifecycle state for future storage reconciliation. See [DATABASE_DESIGN.md](DATABASE_DESIGN.md) for state transitions, publication, recovery and remaining policy gates.
+- The guarded PostgreSQL 17.12 test suite passed 180 checks with one existing Starlette TestClient deprecation warning. Direct SQL exercised invalid metadata, ownership, lifecycle, immutable history and publication, including overlapping transactions, rollback, legacy revision rejection and connection cleanup. Catalog inspection verified both enabled, initially deferred publication constraint triggers.
+- The guarded forward-only development migration advanced `neurovision_dev` from `0004_analysis_domain` to `0005_artifacts_notes_audit (head)` after isolated verification. Alembic found no pending operations. All 15 development domain tables reported zero rows. The revision rejects upgrades with legacy analysis runs and downgrades with DB-002D history.
+- Baseline integration passed seven tests using the ML interpreter and existing backend test packages. One opt-in outage test was skipped. CPU and CUDA each matched standalone inference across six validation fixtures with maximum absolute probability difference of 0.0. The first ML command found pytest absent from the research environment. The successful run appended the existing backend packages without installing dependencies.
+- Both Python environments passed `pip check`. Git whitespace review passed. Both notebooks matched the supplied SHA-256 hashes. The frontend tree matched the Git baseline and the pre-existing progress hunks were retained.
+
+### DB-002D verification commands
+
+Set `PGPASSFILE` to the protected libpq passfile and use the dedicated loopback database URLs documented in [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
+
+```powershell
+.venv-backend/Scripts/python -B -m pytest -q -rs -p no:cacheprovider --basetemp="outputs/pytest-db002d-$([guid]::NewGuid().ToString('N'))" backend/tests backend/database_tests
+$env:HF_HUB_OFFLINE = '1'
+.venv/Scripts/python -B -c "import sys; sys.path.append('.venv-backend/Lib/site-packages'); import pytest; sys.exit(pytest.main(sys.argv[1:]))" -q -s -rs -p no:cacheprovider --basetemp="outputs/pytest-db002d-ml-$([guid]::NewGuid().ToString('N'))" backend/integration_tests
+.venv-backend/Scripts/python -B -m pip check
+.venv/Scripts/python -B -m pip check
+git diff --check
+```
+
+The development upgrade used Alembic's `upgrade(config, "0005_artifacts_notes_audit")` with a transaction-bound connection after asserting the database, both roles, server version, timezone and prior revision. `check`, row counts and deferred trigger inspection ran before commit. `current` confirmed the head after commit.
+
+### DB-002D Git checkpoint manifest
+
+Approved checkpoint message `feat(db): bind private artifacts and enforce publication integrity`.
+
+- `backend/app/database/models.py`, `backend/migrations/versions/0005_artifacts_notes_audit.py` and `backend/migrations/versions/0006_publication_integrity.py`.
+- `backend/database_tests/test_analysis_domain.py`, `backend/database_tests/test_database.py`, `backend/database_tests/test_postgres.py` and `backend/database_tests/test_publication_integrity.py`.
+- DB-002D hunks in `ARCHITECTURE.md`, `DATABASE_DESIGN.md`, `DECISIONS.md` and `ROADMAP.md`, plus the DB-002D, DB-002D-R1 and GIT-005R sections of `PROGRESS.md`.
+
+Keep the earlier uncommitted checkpoint manifest and SEC-001 notebook audit hunks, both notebooks and all frontend material outside this checkpoint.
+
+The redacted scan found zero sensitive-pattern matches in the DB-002D changes. The private passfile remains ignored.
+
+## 2026-12-10 DB-002D-R1 publication integrity correction
+
+- GIT-005 stopped before staging. Revision 0005 allowed a successful run to commit with four output links but only three available outputs when the transaction forced the output constraint immediate and then requested deletion of a linked output.
+- Added forward migration `0006_publication_integrity`. It leaves 0005 intact, preserves deferred completeness checks, stamps each new result with its top-level PostgreSQL transaction ID, and prevents linked outputs from leaving availability in their own publication transaction. Later transactions may advance retention while keeping historical links. Legacy histories with unavailable outputs stop migration for review.
+- The isolated PostgreSQL 17.12 suite passed 192 tests with the existing Starlette TestClient deprecation warning. Before the correction, the exact regression failed because no integrity error was raised. The test matrix confirmed the invalid commit at 0005 and rejection at 0006. It also verified named and ALL IMMEDIATE, switching back to deferred mode, alternative ordering, savepoint rollback and release, both concurrent lock orderings, later deletion, immutable history, compatible forward upgrade, guarded refusal of ambiguous legacy rows, and a fresh six-revision chain.
+- After isolated verification, the development database advanced forward from 0005 to `0006_publication_integrity (head)`. Alembic found no schema differences. Both existing publication constraint triggers are enabled and initially deferred. Both new triggers are enabled and immediate. All 15 development domain tables remain empty.
+- The existing ML verification command passed seven tests and skipped the opt-in outage test. The research interpreter used the existing backend pytest and API dependencies via the documented path append. CPU and CUDA each matched standalone inference on all six validation fixtures with maximum absolute probability difference 0.0.
+- Both Python environments passed pip check. Git whitespace and redacted sensitive-file checks passed. Frontend content and both notebook hashes matched their approved baselines. The index was empty at the end of DB-002D-R1 verification, pending the GIT-005R architecture review.
+
+Use the test commands above with fresh DB-002D-R1 temporary directories. The development correction used Alembic's transaction-bound `upgrade(config, "0006_publication_integrity")` after asserting the database and roles, 0005 revision and empty tables. Metadata, catalog and row counts were checked before commit. A new connection confirmed the revision and empty tables after commit.
+
+## 2026-12-10 GIT-005R checkpoint verification
+
+- Final review accepted 0005 and its forward correction 0006 as one checkpoint. Database assignment overrides supplied publication markers. The existing immutable-result trigger blocks updates to the marker. The top-level ID remains stable across savepoints. The independent lifecycle trigger covers early deferred checks, and the output link takes a shared artifact row lock to serialize competing lifecycle writes.
+- PostgreSQL 17.12 development verification was read-only. The database remains at the single head `0006_publication_integrity`, all 15 domain tables are empty, and Alembic reported no pending schema differences. The two publication constraint triggers remain enabled and initially deferred, and the two correction triggers are enabled and immediate.
+- The backend and live database suite passed all 192 tests, with one existing Starlette TestClient deprecation warning. It reproduced the invalid 0005 commit, verified rejection at 0006, exercised both concurrency orderings and later retention, and checked compatible and ambiguous legacy history.
+- Baseline integration passed seven tests, with the coordinated PostgreSQL outage test skipped. CPU and CUDA each matched standalone probabilities exactly across six validation fixtures. Both Python environments passed `pip check`.
+- Production deployment requires the mandatory backup and restore verification gate in DATABASE_DESIGN.md. Logical restore safety remains unverified.
