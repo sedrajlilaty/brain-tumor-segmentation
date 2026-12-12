@@ -388,6 +388,10 @@ Status: Proposed for approval on 2026-12-11.
 
 Use Auth0 OIDC through a same-origin FastAPI backend for frontend with opaque server-side sessions. Use self-hosted Keycloak if hosted identity requirements cannot be met and operating capacity is available. Bind issuer and subject to internal user UUIDs. Enforce current project memberships through service-level action checks and PostgreSQL RLS with restricted runtime and worker roles. Keep persistent access gated until authorization, live database and browser verification are complete. Provider selection, lifecycle policies, public demo restrictions and restore readiness require review. See [AUTH_DESIGN.md](AUTH_DESIGN.md).
 
+### AUTH-001C project authorization
+
+Implement project authorization as typed explicit permissions plus independent resource policies. Treat membership roles as project-local and deny unknown roles or permissions. Resolve the current active user and nonrevoked membership from PostgreSQL for every operation; do not retain authorization decisions across requests. Hide missing and cross-project resources, reserve archived history reads for Owners, and block ordinary archived writes. Serialize membership mutations with a transaction-scoped project advisory lock, preserve the last active Owner, and record the membership audit event in the same transaction. Keep domain endpoints, global administration, RLS, grants and worker authority outside this milestone.
+
 
 ## AUTH-001B provider and application session decisions
 
