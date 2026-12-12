@@ -381,3 +381,14 @@ Use an immutable, slice-owned TIFF registration as the run input, with composite
 DB-002D-R1 retains deferred result and output checks and adds an immediate lifecycle guard in `0006_publication_integrity`. PostgreSQL stamps the immutable result with its epoch-qualified top-level transaction ID. A linked output can leave availability only after the publication transaction ends. This covers early constraint checks and savepoints while leaving later retention transitions available. The correction keeps the already-applied 0005 and rejects legacy publications with unavailable outputs for review.
 
 Use the artifact lifecycle row as durable reconciliation state. Storage services will verify bytes and retry operations using the reserved key. Keep provider integration and execution fencing outside this milestone. Keep notes editable until archival and keep typed, body-free audit events append-only. Review authenticated actor binding, runtime grants, RLS, audit readers, retention, holds and purge before exposure. See [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
+
+## ADR-025 ? External identity and project authorization
+
+Status: Proposed for approval on 2026-12-11.
+
+Use Auth0 OIDC through a same-origin FastAPI backend for frontend with opaque server-side sessions. Use self-hosted Keycloak if hosted identity requirements cannot be met and operating capacity is available. Bind issuer and subject to internal user UUIDs. Enforce current project memberships through service-level action checks and PostgreSQL RLS with restricted runtime and worker roles. Keep persistent access gated until authorization, live database and browser verification are complete. Provider selection, lifecycle policies, public demo restrictions and restore readiness require review. See [AUTH_DESIGN.md](AUTH_DESIGN.md).
+
+
+## AUTH-001B provider and application session decisions
+
+Approve Auth0 Free for development and controlled protocol tests. Approve no subscription. Keep Keycloak as a candidate for a reviewed MFA-capable deployment. The production authentication gate remains enforced. Authlib plus joserfc handle OIDC client operations and token verification. A database-backed authorization transaction supports multiple backend processes and callback replay protection. Exact provisioned issuer and subject bindings keep provider identities separate from internal UUIDs. The app owns opaque revocable sessions and the logout boundary. See [AUTH_DESIGN.md](AUTH_DESIGN.md#auth-001b-authentication-foundation).

@@ -59,6 +59,10 @@ Count an owner only while their membership is unrevoked and their user is active
 
 Approval gates include the provider and issuer/subject lifecycle, exact role and archive visibility rules, lock protocol, membership bootstrap, worker revocation policy, audit and retention. Before participant routes ship, verify permissions under real runtime roles for missing context, foreign projects, viewer writes, revoked users, pool reuse and worker scope. DB-002A provides integrity constraints only.
 
+### AUTH-001A architecture proposal
+
+[AUTH_DESIGN.md](AUTH_DESIGN.md) specifies the proposed external identity mapping, session persistence, command-level grants, transaction context and RLS verification. Keep the existing user UUID and use a unique exact issuer/subject pair for each external binding. The proposed membership lookup uses a nonrecursive self-membership path with narrow operations for bootstrap and membership administration. The worker proposal rechecks access at claim and publication under the same authorization guards as membership changes. Emergency account disabling denies access even when audited owner recovery is required. All of these choices remain proposed. Production must satisfy the [backup and restore gate](#mandatory-production-backup-and-restore-gate) for revision 0006.
+
 ## Implemented DB-002C model versions and historical analysis
 
 Revision `0004_analysis_domain` adds three tables and the unique `mri_slices(project_id, id)` target key. Each new record has an application-generated UUIDv4 primary key and a database `timestamptz` creation time. All foreign keys restrict deletion.
@@ -330,3 +334,18 @@ For the coordinated outage check, set `NEUROVISION_VERIFY_SERVICE_OUTAGE=1` and 
 4. Review volume geometry and future model input and output contracts. Approve fingerprint canonicalization and idempotency expiry before implementing submission.
 5. Define transactional checks for the last active owner and membership changes concurrent with worker claims. Composite foreign keys enforce consistent project ownership. API authorization and database policies also need to prevent cross-project reads and unauthorized writes. Review RLS bootstrap, worker identity and pool context reset.
 6. Define privileged model availability and retirement policy and whether accepted runs can publish after membership revocation. Assign authority for note redaction, audit reads, holds and purge.
+
+
+## AUTH-001B persistence
+
+Revision `0007_authentication_foundation` advances from `0006_publication_integrity` and creates three tables.
+
+| Table | Integrity and lifecycle |
+| --- | --- |
+| `external_identities` | UUID record for an existing internal user. Exact, unique issuer and subject, with creation and optional revocation timestamps. An index supports rows by user. |
+| `auth_transactions` | SHA-256 state primary key and separate browser-binding digest. Stores the nonce and PKCE verifier only for the short authorization transaction. Indexed expiration. A matching atomic delete consumes the transaction before the provider call. |
+| `auth_sessions` | SHA-256 token digest primary key, user and binding references, creation, activity, absolute expiry and optional revocation. A composite foreign key requires the binding to belong to the same user. Includes user, binding and expiry indexes plus lifecycle constraints. |
+
+Each store operation uses an explicit transaction with commit or rollback and automatic connection return. Login issues the new session and revokes any replaced session together. Single-statement reads provide a consistent authorization snapshot. Periodic activity writes check the observed timestamp, revocation and expiry before updating. Logout serializes with concurrent writes using the session row lock. Local lock and statement timeouts bound PostgreSQL waits.
+
+For AUTH-001D, provision a separate non-owning runtime login with schema USAGE, SELECT on the user ID and status and on the binding columns needed for lookup, SELECT and INSERT on sessions plus UPDATE on last activity and revocation, and SELECT, INSERT and DELETE on authorization transactions. Keep identity binding mutations and session retention deletion under separate controlled operations. The runtime login requires neither domain-table write grants nor ownership, DDL, superuser, BYPASSRLS or role escalation. Database owner credentials are unsuitable for production runtime. Verify restricted grants and policies with real roles before deploying. Preserve the [mandatory production backup and restore gate](#mandatory-production-backup-and-restore-gate) for transaction markers in publication history.

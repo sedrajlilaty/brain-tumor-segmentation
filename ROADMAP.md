@@ -96,6 +96,17 @@ Build a protected, pseudonymous research workflow in incremental schema mileston
 - [ ] Authentication and role-based access control for records, studies and artifacts.
 - [ ] Audit logging, retention schedules, and controlled deletion procedures.
 
+### Proposed AUTH milestones
+
+- [x] AUTH-001A ? Document identity, authorization and security architecture for review. See [AUTH_DESIGN.md](AUTH_DESIGN.md).
+- [x] AUTH-001B authentication foundation implemented for development. AUTH-001BV completed isolated and controlled live Auth0 verification, including callback replay, session preservation, CSRF logout and persisted revocation evidence. GIT-006 checkpoint preparation awaits developer approval; AUTH-001C has not started. Production authentication requires approved MFA and the remaining authorization, database-role and release gates.
+- [ ] AUTH-001C ? Project authorization and RBAC, including transactional membership changes.
+- [ ] AUTH-001D ? PostgreSQL grants, transaction-local context and RLS.
+- [ ] AUTH-001E ? Backend security verification, including live PostgreSQL concurrency and pool isolation.
+- [ ] AUTH-001F ? Frontend authentication integration and browser verification.
+
+Implement and verify service authorization before exposing persistent routes. Verify the backend before connecting the protected frontend. Browser acceptance follows frontend integration. Storage and worker release requires its own access checks and the mandatory publication backup and restore gate.
+
 ## Phase 5 — Public Deployment V1
 
 - [x] Local CPU inference benchmark.

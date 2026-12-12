@@ -52,6 +52,10 @@ DB-001 adds a lifespan-owned SQLAlchemy engine, sessions and explicit Alembic mi
 
 Destructive verification requires the dedicated loopback test role and database. The suite checks the connected database and authenticated role before writing. Shared persistence requires a separate migration owner and explicitly granted runtime roles subject to project authorization policies.
 
+## Proposed identity and security boundary
+
+AUTH-001A proposes a same-origin FastAPI backend for frontend with OIDC login and opaque server-side sessions. Auth0 is the proposed managed issuer, with Keycloak as a self-hosted fallback. External issuer and subject map to internal user UUIDs. PostgreSQL project memberships govern permissions, with application checks and additional row-level security under a restricted runtime role. The proposed public demo uses fixed synthetic inputs or precomputed outputs. Private artifacts and persistent analysis require project authorization and separate storage and worker boundaries. See [AUTH_DESIGN.md](AUTH_DESIGN.md) for the architecture review and release gates.
+
 ## Implementation sequence
 
 The local Backend MVP implements liveness, readiness, discovery, upload validation and segmentation with quantitative analysis. CPU and CUDA parity, local HTTP behavior and single-request performance are verified. The frontend checkpoint is approved. DB-002D defines durable storage states and database publication constraints. Future services must verify stored bytes, reconcile partial storage operations, implement persistent worker claims and require project authorization. Deployment still needs portable ML packaging, transport controls, load verification and distribution review.
@@ -61,3 +65,8 @@ The local Backend MVP implements liveness, readiness, discovery, upload validati
 The workspace uses the existing fetch client and holds the selected file and results in React memory. One active request owns each state transition. Replacement, removal, cancellation, and unmount abort the browser request, and responses from superseded requests are ignored. A disconnected browser can leave work running until the server job completes. The instrument renders and downloads the returned PNGs, while zoom, pan, opacity, comparison, and component bounds are view state. No persistence is introduced.
 
 The cortical reference camera computes its fit from the asset's vertex sphere and the measured WebGL canvas. Resting and automatic views reserve framing clearance. Explicit zoom and Focus can move inside that clearance.
+
+
+## Implemented authentication boundary
+
+AUTH-001B adds a same-origin FastAPI BFF behind the versioned authentication routes. OIDC discovery, code exchange and ID-token verification live in a provider adapter. Internal identity binding and PostgreSQL session operations receive only verified issuer and subject. Provider authentication is optional for local inference. Auth routes fail closed when disabled or unavailable. The production environment gates authentication startup until MFA policy approval. Project access control, RLS, security verification and React integration follow in AUTH-001C through AUTH-001F. See [AUTH_DESIGN.md](AUTH_DESIGN.md#auth-001b-authentication-foundation).

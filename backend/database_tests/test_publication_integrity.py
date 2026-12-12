@@ -200,9 +200,11 @@ def test_forward_correction_preserves_compatible_history(database, research_sche
         config = Config(str(ALEMBIC_INI))
         config.attributes["connection"] = connection
         original = connection.execute(text("SELECT * FROM analysis_output_artifacts ORDER BY role")).all()
+        command.upgrade(config, "0006_publication_integrity")
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0006_publication_integrity"
         command.upgrade(config, "head")
         command.check(config)
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0006_publication_integrity"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0007_authentication_foundation"
         assert connection.execute(text("SELECT * FROM analysis_output_artifacts ORDER BY role")).all() == original
         assert publication(connection, analysis_ids) == ("succeeded", 4, 4)
         catalog = connection.execute(text("""

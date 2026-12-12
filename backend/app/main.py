@@ -10,6 +10,8 @@ from fastapi import FastAPI
 from starlette.concurrency import run_in_threadpool
 
 from .api.v1.router import router
+from .api.v1.auth import RedactCallbackQuery
+from .auth.settings import AuthSettings
 from .baseline import BaselineAdapter, load_baseline
 from .core.settings import Settings
 from .model_registry import ModelRegistry
@@ -24,6 +26,7 @@ def create_app(
     settings: Settings | None = None,
     *,
     model_loader: Callable[[Path, str], "BrainTumorPredictor"] = load_baseline,
+    auth_settings: AuthSettings | None = None,
 ) -> FastAPI:
     settings = settings if settings is not None else Settings.from_environment()
 
@@ -33,6 +36,15 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        configured_auth = auth_settings or AuthSettings.from_environment(settings.environment)
+        if configured_auth is not None:
+            if settings.environment == "production" or (
+                not configured_auth.secure and settings.environment != "development"
+            ):
+                raise ValueError("Authentication configuration is prohibited in this environment")
+            from .auth.oidc import OIDCProvider
+
+            app.state.oidc_provider = OIDCProvider(configured_auth)
         dsn = os.environ.get("NEUROVISION_DATABASE_URL")
         if dsn:
             from .database.session import Database
@@ -50,6 +62,7 @@ def create_app(
                     logger.exception("Baseline model initialization failed")
             yield
         finally:
+            app.state.oidc_provider = None
             baseline.instance = None
             if app.state.database is not None:
                 database, app.state.database = app.state.database, None
@@ -63,9 +76,11 @@ def create_app(
     )
     application.state.prediction_capacity = asyncio.Semaphore(settings.max_concurrent_predictions)
     application.state.database = None
+    application.state.oidc_provider = None
     application.state.settings = settings
     application.state.model_registry = registry
     application.include_router(router)
+    application.add_middleware(RedactCallbackQuery)
     return application
 
 

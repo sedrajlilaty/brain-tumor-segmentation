@@ -38,6 +38,7 @@ logs/
 .env
 .env.*
 !backend/.env.database.example
+!backend/.env.auth.example
 kaggle.json
 *.pem
 
