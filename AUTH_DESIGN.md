@@ -77,7 +77,7 @@ Resource policies independently enforce project lineage, Owner-only archived his
 
 Membership role changes and revocations execute authorization, stable project advisory locking, locked membership reads, last-active-Owner validation, mutation and a body-free audit event in one transaction. Competing membership mutations for a project serialize. A transaction committed before revocation remains committed; later operations re-read authority. No decision is cached between requests. Account disable takes immediate precedence for new operations, although multi-project disable/recovery orchestration remains an administrative workflow for AUTH-001D/E review.
 
-This is the application enforcement layer only. It adds no domain CRUD endpoints and no global administrator bypass. PostgreSQL runtime grants, transaction-local actor context, `FORCE ROW LEVEL SECURITY`, worker policies and restricted-role verification remain AUTH-001D prerequisites. Until those are implemented, a database owner or over-privileged SQL identity can bypass application checks.
+This is the application enforcement layer only. It adds no domain CRUD endpoints and no global administrator bypass. AUTH-001D1 established the isolated role boundary below. Operational grants, transaction-local actor context, `FORCE ROW LEVEL SECURITY`, worker policies and restricted-role policy tests remain pending for AUTH-001D2. Until those are implemented, a database owner or over-privileged SQL identity can bypass application checks.
 
 ## PostgreSQL RLS and connection pools
 
@@ -257,3 +257,28 @@ A live unbound-user check requires a second approved Auth0 test account. The con
 ### Future database access boundary
 
 Use a migration owner, a restricted authentication runtime principal, and a separately controlled identity provisioning operation. Runtime needs to insert and consume authorization transactions and delete expired rows, read the identity and account fields needed for eligibility checks, and insert, resolve, touch, revoke and prune sessions. PostgreSQL also requires SELECT access to columns used in predicates, RETURNING and row locking. Restrict session UPDATE to activity and revocation where feasible, and prefer restricted operations for pruning and locking if direct grants would confer excessive access. Keep identity linking and account lifecycle writes outside the web runtime. Protect nonce and verifier reads, and include sensitive auth tables in backup access controls. Verify grants and pooled connections against the final implementation before deployment.
+
+## AUTH-001D1 isolated role matrix
+
+Accepted 2026-12-13 for `neurovision_auth001d1_test` only. All names below share the prefix `neurovision_auth_`. Each login inherits its matching NOLOGIN group. All five membership edges have ADMIN false.
+
+| Login | Group | Database | public schema | SET via membership | dev / test CONNECT |
+|---|---|---|---|---|---|
+| api_login | api | CONNECT | USAGE | none | denied / denied |
+| worker_login | worker | CONNECT | USAGE | none | denied / denied |
+| maintenance_login | maintenance | CONNECT | USAGE | none | denied / denied |
+| migration_login | migration | CONNECT | none before switch | migration or owner | denied / denied |
+
+Schema USAGE is shown as provisioned. The standalone audit allows it for the three runtime groups without asserting its presence.
+
+The fifth NOLOGIN role, `owner`, owns the isolated database and application objects. The migration group may SET owner without inheriting owner privileges. The separate transaction-local switch verified this elevated path. Keep migration credentials out of runtime processes.
+
+Before any switch, all four lack administrative attributes, database CREATE/TEMPORARY, schema CREATE and audited public object privileges (table including MAINTAIN, column, sequence, function EXECUTE and independent type USAGE). Generated row and array types are inventory, with table access governed by relation ACLs. PUBLIC lost database and public schema privileges here. Owner global defaults in this database reserve function EXECUTE and type USAGE to the owner.
+
+[Independent commands](CURRENT_STATE.md#manual-reproduction-reference) use native psql -X -W with ON_ERROR_STOP. The SQL guards identity, evaluates read-only catalog queries and emits a compact RESULT after COMMIT with failure details on findings. No password conversion, environment injection or aggregate dispatcher participates. Check the requested identity, inventory, totals, marker and exit together. Independently validate the owner tuple and every target-specific denial. Missing or conflicting evidence blocks acceptance.
+
+### AUTH-001D2 prerequisites
+
+Obtain explicit approval and define the operation-by-role grant matrix, trusted actor binding, fail-closed transaction context and pool cleanup. Plan versioned FORCE RLS policies including worker scope, unbound rows, ownership bypass, trigger/function access and rollback. Test allowed operations and denied cross-project, revoked, missing and stale identities with real restricted connections before exposing data. The runtime username denylist cannot establish effective privileges. D1 establishes neither policy enforcement nor production readiness.
+
+Restricted-role integration must positively verify effective public schema USAGE under each API, worker and maintenance login.

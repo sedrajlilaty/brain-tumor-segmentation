@@ -644,3 +644,85 @@ Use the test commands above with fresh DB-002D-R1 temporary directories. The dev
 - Focused authorization tests passed 66 tests, including four against the disposable PostgreSQL database and a focused regression for atomic membership mutation/audit rollback and transaction-lock release. The complete backend and PostgreSQL suite passed 296 tests in 74.79 seconds. The existing Starlette/Authlib HTTPX deprecation warnings remain. RLS, restricted runtime/worker grants, transaction-local PostgreSQL context and real-role verification remain explicitly deferred to AUTH-001D.
 - Baseline integration passed seven tests and skipped only the opt-in coordinated PostgreSQL outage exercise. CPU and CUDA each matched standalone probabilities exactly on three reference-positive and three reference-negative fixtures. Both Python environments passed `pip check`.
 - Alembic `heads` and development `current` reported `0007_authentication_foundation`; `alembic check` found no new upgrade operations. `git diff --check` found no whitespace errors beyond line-ending notices. The index remained empty. The notebook SHA-256 values remained `1667c28759f2eb3081ef1d4bbbbb10953bc565bcf3c4e6de95bb14e4fb052d00` and `7f574ddd86d1a9e532a429067f54df509f6dfd7abba90f027470f035c090e0ab`.
+
+## 2026-12-13 AUTH-001D1-R1 isolated migration recovery preparation
+
+- The developer completed the isolated nine-role bootstrap. Catalog verification confirmed five memberships with `ADMIN FALSE`, the corrected migration login to migration `INHERIT TRUE, SET TRUE` path, migration to owner `INHERIT FALSE, SET TRUE`, and `SET FALSE` for API, worker and maintenance logins. All four restricted identities authenticated and were denied connections to the protected development and test databases. Actual role-transition checks passed.
+- The first Alembic subprocess returned zero but left no committed objects. Identity reads and `SET ROLE` opened a SQLAlchemy transaction before Alembic configured its context; Alembic treated it as externally managed, and `engine.connect()` rolled it back on close. A read-only isolated inspection confirmed no application relations, functions, version table or owner default ACL rows. Protected development and test read-only checks still showed revisions 0007 and 0001 respectively.
+- PostgreSQL factory defaults still grant PUBLIC `EXECUTE` on functions and `USAGE` on types. The bootstrap's schema-specific default `REVOKE` statements were ineffective because such defaults only add to global defaults. Prepared an isolated database, owner-scoped global correction for explicit developer approval before creating application objects.
+- Updated Alembic's online execution to use one committing transaction spanning actual connection identity checks, `SET ROLE`, all seven existing revisions and expected revision verification. Prepared a separate recovery script with read-only preflight and independent postcommit checks. No correction or recovery migration was executed during this preparation.
+- The developer approved the two isolated database-local global default-privilege corrections. Audited the guarded correction script and updated the reproducible bootstrap script to use the same effective owner defaults. Recovery now checks the committed 0007 revision, 19 tables, 12 functions, 20 application triggers, ownership, validated constraints and absence of explicit PUBLIC function/type ACLs through a new connection. Execution awaits secure local password entry by the developer; no database correction or recovery was run in this workspace session.
+- The developer ran the corrected Alembic recovery: the actual connection reported the isolated database, migration login and owner role; revision 0007 was verified inside the transaction and Alembic exited zero. The independent postcommit check failed with permission denied on `public.alembic_version` because its fresh migration-login connection did not assume the owner role. Replaced that check with a standalone read-only audit that verifies the authenticated identity, uses `SET LOCAL ROLE neurovision_auth_owner`, confirms the role transition, then inspects committed revision, object inventory, ownership, constraints, triggers, default ACLs and PUBLIC object ACLs. Postcommit persistence is not yet independently verified; Alembic must not be rerun.
+- The developer subsequently confirmed independent read-only persistence: revision 0007, 19 tables, 12 functions, 129 validated constraints, 20 enabled triggers, owner ownership and both corrected global default ACLs. The isolated database postcommit audit completed with a read-only COMMIT.
+- Final local unit/backend run passed 176 tests and skipped 129 tests requiring `NEUROVISION_TEST_DATABASE_URL`; two existing dependency warnings appeared. The complete live PostgreSQL suite was blocked by automatic approval review because it mutates `neurovision_test`, contrary to the current preservation rule. It was not executed. The baseline ML integration suite passed seven and skipped only the coordinated PostgreSQL outage case. Protected notebook hashes matched their recorded values. Final actual-login effective ACL/column privilege probes remain pending private interactive execution.
+- After explicit developer authorization of normal test activity in the disposable `neurovision_test` database, read-only preflight confirmed the expected database, session/current identity and initial revision `0001_foundation`. The full backend and live PostgreSQL regression suite passed 305 tests with zero skips and two existing dependency warnings. Read-only postflight confirmed the same identity and revision `0001_foundation`. Both Python environments passed `pip check`; the protected notebook SHA-256 values matched; `git diff --check` reported no whitespace errors (line-ending notices only). The ML integration suite passed seven tests and skipped the coordinated service outage exercise.
+- Added a standalone interactive, read-only four-login ACL audit covering effective schema, table, column, sequence, function, type, role membership, default ACL and cross-database checks. It contains no migration or bootstrap step. This private-password audit remains unexecuted and is required before a complete least-privilege matrix or final milestone approval can be claimed.
+- Reviewed the pending ACL audit harness. It now verifies all table privileges (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`), all column privileges (`SELECT`, `INSERT`, `UPDATE`, `REFERENCES`), and the effective `USAGE` state of the expected 19 generated table row types plus 19 array types. Successful checks produce one PASS line per login; only failures include details. The wrapper accepts one or more `-Login` values so a failed authentication can be retried without repeating completed logins. The revised private-password audit remains unexecuted; no database privileges or migrations were changed.
+
+## 2026-12-13 AUTH-001D1 ACL audit completion preparation and CTX-002
+
+- Reverified the canonical repository, origin, `main` branch, HEAD `bbccdcfcbed0968d1205eab6d75db575f7a18f67`, and the protected dirty working tree before editing. The two modified notebooks were not changed.
+- Expanded the read-only interactive audit to cover PostgreSQL 17 `MAINTAIN`, database privileges, direct membership options, administrative role attributes, inheritance and `SET ROLE` boundaries, relation/function/type/schema/database ownership, and the two owner-scoped global default ACLs. Summaries now include login, database, check count, status, unexpected count, and blockers; details remain failure-only. Individual `-Login` runs remain supported.
+- Classified the 19 automatically generated table row types and their 19 array types according to PostgreSQL semantics: their reported factory-default `USAGE` is inventoried, while table ACLs remain authoritative for row-type access. Independent types still fail the audit when effective `USAGE` is present. Effective privilege functions account for NULL ACL factory defaults.
+- Created `CURRENT_STATE.md` and added mandatory repository verification, context reconciliation, continuity, secret-handling, working-tree preservation, and approval rules to `AGENTS.md`.
+- Performed static verification only: PowerShell parsing passed. No live database audit, migration, bootstrap, database mutation, notebook change, staging, commit, or push was performed. Final AUTH-001D1 approval remains blocked on the four manual login audits.
+- The first approved API-login audit authenticated but failed before privilege evaluation because the harness attempted `CREATE TEMP TABLE` inside `BEGIN READ ONLY`. Replaced the temporary table, all inserts and the writable finding-collection `DO` blocks with a single SELECT-only CTE pipeline while retaining the identity guard and comprehensive schema, PostgreSQL 17 table/`MAINTAIN`, column, sequence, function, independent-type, database, role, ownership, default-ACL and generated-type inventory checks. The wrapper now reduces SQL errors to concise diagnostics and treats every nonzero SQL exit or missing/ambiguous result record as FAIL. The corrected harness received offline validation only and awaits an explicitly approved API-login retry.
+- The API retry reached the protected-database boundary, where the expected `neurovision_dev` CONNECT denial was promoted to a terminating `NativeCommandError` by Windows PowerShell 5.1 because global error handling was set to Stop. Added a shared native-command capture helper that temporarily captures native stderr and `$LASTEXITCODE` without weakening the surrounding fail-fast policy. Protected database verification now passes only for an explicit permission-denied diagnostic naming the expected database; unexpected success, authentication failure, network failure and ambiguous native errors fail closed. The main SQL invocation and migration role-transition probe use the same capture path.
+- Added an offline Windows-native regression script covering explicit denial, unexpected success, authentication failure, network failure and ambiguous failure. Wrapper, helper and regression scripts passed PowerShell parsing. Direct test invocation was blocked by the local execution policy before test execution; a child Windows PowerShell process with process-scoped `-ExecutionPolicy Bypass` then passed all five cases. `git diff --check` reported only existing line-ending notices. No PostgreSQL connection, permission change, migration, password operation, commit or push was performed during this correction.
+- Direct interactive `psql` authentication subsequently succeeded for all four logins, ruling out invalid passwords. Review confirmed that the audit's secure-string conversion and process-level `PGPASSWORD` transport provide one credential consistently to every child process for that login. Corrected cleanup to restore any caller-owned prior `PGPASSWORD` instead of always deleting it.
+- Root-caused the migration false-negative to process exit propagation: after two correctly accepted protected-database denials, `$LASTEXITCODE` still held the final native failure code, and the wrapper had no explicit successful exit. The wrapper now derives exit 0 or 1 exclusively from its collected per-login PASS/FAIL results. Expanded offline regression coverage passed repeated credential inheritance, two consecutive expected denials, zero exit for all-PASS results and nonzero exit when any result fails, in addition to the five prior native outcomes. Script parsing and `git diff --check` passed with only existing line-ending notices. No live database command, password reset, privilege change, migration, commit or push was performed.
+
+### 2026-12-13 AUTH-001D1 independent interactive audit
+
+- Developer reported API 983 checks, zero findings and two explicit denials despite wrapper failure. Worker, maintenance and migration failed wrapper authentication despite earlier interactive success. Prior offline results did not establish the cause.
+- Removed the untracked ACL wrapper and native helpers. CURRENT_STATE.md now lists four direct interactive SQL audits, one read-only migration owner transition and eight independent CONNECT probes. Require all evidence before acceptance. The retired wrapper added two probes to the SQL count.
+- Retained catalog checks and read-only guard. SQL emits its scoped clean marker after commit only for zero findings and expected table/function inventory. Findings raise an error under ON_ERROR_STOP.
+- Confirmed psql 17.12 via --version. Windows PowerShell offline plan validation succeeded for 13 commands and eight negative cases. Optional pglast was unavailable. No SQL execution, live authentication, database changes, staging, commit or push. Await developer approval for manual verification.
+
+## AUTH-001D1 final acceptance
+
+2026-12-13. Complete within the isolated scope. Developer-reported live PostgreSQL 17.12 results at 127.0.0.1:5432, numbered in [command order](CURRENT_STATE.md#manual-reproduction-reference). No live rerun during closure.
+
+| Login | Isolated ACL | neurovision_dev | neurovision_test |
+|---|---|---|---|
+| neurovision_auth_api_login | 1 PASS | 6 PASS | 7 PASS |
+| neurovision_auth_worker_login | 2 PASS | 8 PASS | 9 PASS |
+| neurovision_auth_maintenance_login | 3 PASS | 10 PASS | 11 PASS |
+| neurovision_auth_migration_login | 4 PASS | 12 PASS | 13 PASS |
+
+- 1-4 each returned database=neurovision_auth001d1_test, checks=981, unexpected=0, tables=19, functions=12, row_types=19, array_types=19, ACL_ONLY_CLEAN and exit 0. Total 3,924 reported ACL checks and zero findings. The inventory-based SQL count excludes both protected probes. The historical API wrapper counted 981 + 2 = 983. The owner transition is separate.
+- 5 PASS, exit 0. Exact output `neurovision_auth_migration_login|neurovision_auth_owner|neurovision_auth001d1_test`.
+- 6-13 each exited 2 with FATAL permission denied for the named database and DETAIL that the user lacks CONNECT privilege. No authentication or network failures.
+- These independent results supersede the blocking status above. The wrapper's API FAIL despite both denials and zero findings, and its three authentication failures despite earlier direct success, remain unexplained.
+- Closure changed documentation only. Windows PowerShell offline plan validation passed all 13 command checks and eight negative cases. No migration, live test, application regression suite or database change during closure. See [limitations and prerequisites](AUTH_DESIGN.md#auth-001d2-prerequisites).
+
+### GIT-008 proposal
+
+Pending approval at main bbccdcfcbed0968d1205eab6d75db575f7a18f67. Proposed message `feat(auth): establish and verify isolated PostgreSQL role boundaries (AUTH-001D1)`. Exact candidate paths including pre-existing D1 work and progress history:
+
+```text
+ARCHITECTURE.md
+AUTH_DESIGN.md
+CURRENT_STATE.md
+PROGRESS.md
+ROADMAP.md
+backend/app/database/settings.py
+backend/app/main.py
+backend/database_tests/test_database.py
+backend/migrations/env.py
+backend/scripts/auth001d1_acl_audit.sql
+backend/scripts/auth001d1_acl_audit_offline_tests.ps1
+backend/scripts/auth001d1_bootstrap.sql
+backend/scripts/auth001d1_correct_defaults.sql
+backend/scripts/auth001d1_verify_admin.sql
+backend/scripts/auth001d1_verify_postcommit.sql
+```
+
+Exclude AGENTS.md, both dirty notebooks and the older inspect_state, recover_migration and verify_restricted PowerShell helpers with custom credential handling. Preserve them locally. No environment files, private records, image data, model artifacts or credential exports belong in this checkpoint. Review the exact diff again before committing. No staging, commit, push or D2 work authorized.
+A pattern scan of all 15 candidate files flagged only an unchanged synthetic test DSN at database.invalid. No new credential literals identified. Both notebook SHA-256 values matched CURRENT_STATE.md before and after closure. Git whitespace review passed with line-ending notices.
+
+### GIT-008P publication review
+
+The developer approved publication and inclusion of the CTX-002 session continuity update in AGENTS.md after separate review. GitHub main matched the expected checkpoint parent before staging. Positive public schema USAGE verification for API, worker and maintenance is a future restricted-role integration requirement.
+
+Publication stopped before commit after staged review found three older unrelated progress hunks covering earlier checkpoint planning, notebook privacy history and frontend verification. Cleared the task staging entries and preserved the working-tree changes.

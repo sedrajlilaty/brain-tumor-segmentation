@@ -33,6 +33,30 @@ def test_valid_settings_from_environment(monkeypatch):
     assert "test@only" not in repr(settings)
 
 
+@pytest.mark.parametrize("username", [
+    "postgres",
+    "neurovision_auth_owner",
+    "neurovision_auth_migration",
+    "neurovision_auth_migration_login",
+])
+def test_runtime_rejects_administrative_and_migration_identities(username):
+    settings = DatabaseSettings(dsn=f"postgresql+psycopg://{username}@127.0.0.1/synthetic")
+    with pytest.raises(ValueError, match="prohibited at runtime"):
+        settings.validate_runtime_identity()
+
+
+@pytest.mark.parametrize("username", [
+    "neurovision_dev",
+    "neurovision_test",
+    "neurovision_auth_api_login",
+    "neurovision_auth_worker_login",
+    "neurovision_auth_maintenance_login",
+])
+def test_runtime_accepts_non_administrative_identities(username):
+    settings = DatabaseSettings(dsn=f"postgresql+psycopg://{username}@127.0.0.1/synthetic")
+    settings.validate_runtime_identity()
+
+
 @pytest.mark.parametrize("dsn", [
     "sqlite:///:memory:", "postgresql://research@localhost/synthetic",
     "invalid-secret-string", "postgresql+psycopg://research@localhost",

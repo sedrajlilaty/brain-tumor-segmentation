@@ -5,6 +5,14 @@ from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import ArgumentError
 
 
+PROHIBITED_RUNTIME_DATABASE_ROLES = frozenset({
+    "postgres",
+    "neurovision_auth_owner",
+    "neurovision_auth_migration",
+    "neurovision_auth_migration_login",
+})
+
+
 class DatabaseSettings(BaseModel):
     model_config = ConfigDict(hide_input_in_errors=True, frozen=True)
 
@@ -31,6 +39,10 @@ class DatabaseSettings(BaseModel):
     @property
     def url(self) -> URL:
         return make_url(self.dsn.get_secret_value())
+
+    def validate_runtime_identity(self) -> None:
+        if self.url.username in PROHIBITED_RUNTIME_DATABASE_ROLES:
+            raise ValueError("Administrative or migration database identity is prohibited at runtime")
 
     @classmethod
     def from_environment(cls, dsn: str) -> "DatabaseSettings":

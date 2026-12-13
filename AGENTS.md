@@ -167,3 +167,20 @@ Update project documentation whenever implementation changes affect previously d
 Do not implement the entire roadmap in a single task.
 
 Work incrementally, preserve the validated baseline, and wait for developer approval before starting unrelated features.
+
+## 16. Session Continuity
+
+Before every task:
+
+1. Verify the repository root, canonical remote, current branch, HEAD, and working tree. Stop if the repository identity does not match the requested project.
+2. Read `CURRENT_STATE.md` before implementation.
+3. Reconcile documentation with Git and the actual source state; treat verified source and execution results as authoritative.
+4. Resume the current milestone without restarting completed milestones or repeating successful verification unnecessarily.
+
+During and after every meaningful task:
+
+- Update `CURRENT_STATE.md` with the verified state, exact next action, and protected working-tree changes. Keep history in `PROGRESS.md` and decisions in `DECISIONS.md`.
+- Record blockers, failed attempts, and unresolved decisions.
+- Never store credentials, tokens, private data, session secrets, or password-bearing command output.
+- Preserve unrelated user changes.
+- Never stage, commit, or push without explicit developer approval.

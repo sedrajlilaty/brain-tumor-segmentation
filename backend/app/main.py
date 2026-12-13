@@ -50,7 +50,9 @@ def create_app(
             from .database.session import Database
             from .database.settings import DatabaseSettings
 
-            app.state.database = Database(DatabaseSettings.from_environment(dsn))
+            database_settings = DatabaseSettings.from_environment(dsn)
+            database_settings.validate_runtime_identity()
+            app.state.database = Database(database_settings)
         checkpoint_path = settings.checkpoint_path
         try:
             if checkpoint_path is not None:
