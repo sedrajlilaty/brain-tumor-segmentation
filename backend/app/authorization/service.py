@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from ..database.models import AuditEvent, ProjectMembership, ResearchProject, User
 from ..database.session import Database
+from ..database.security_context import human_security_context
 from .contracts import Permission, Principal, ProjectAccess, Role
 from .errors import AuthorizationDenied, AuthorizationUnavailable, HiddenResource, LastOwnerViolation
 from .policies import require_permission
@@ -21,12 +22,16 @@ class AuthorizationService:
         self.database = database
 
     @contextmanager
-    def transaction(self) -> Iterator[Session]:
+    def transaction(self, principal: Principal | None = None) -> Iterator[Session]:
         try:
             with self.database.sessions.begin() as db:
                 db.execute(text("SET LOCAL lock_timeout = '3s'"))
                 db.execute(text("SET LOCAL statement_timeout = '5s'"))
-                yield db
+                if principal is None:
+                    yield db
+                else:
+                    with human_security_context(db, principal):
+                        yield db
         except SQLAlchemyError:
             raise AuthorizationUnavailable() from None
 
@@ -93,7 +98,7 @@ class MembershipService:
     def change_role(
         self, principal: Principal, project_id: UUID, user_id: UUID, role: Role,
     ) -> None:
-        with self.authorization.transaction() as db:
+        with self.authorization.transaction(principal) as db:
             self._lock_project(db, project_id)
             access = self.authorization.authorize(db, principal, project_id, Permission.MEMBERSHIP_ADMIN)
             if access.project_archived:
@@ -111,7 +116,7 @@ class MembershipService:
             self._audit(db, principal, membership)
 
     def revoke(self, principal: Principal, project_id: UUID, user_id: UUID) -> None:
-        with self.authorization.transaction() as db:
+        with self.authorization.transaction(principal) as db:
             self._lock_project(db, project_id)
             access = self.authorization.authorize(db, principal, project_id, Permission.MEMBERSHIP_ADMIN)
             if access.project_archived:

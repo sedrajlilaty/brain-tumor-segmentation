@@ -726,3 +726,53 @@ A pattern scan of all 15 candidate files flagged only an unchanged synthetic tes
 The developer approved publication and inclusion of the CTX-002 session continuity update in AGENTS.md after separate review. GitHub main matched the expected checkpoint parent before staging. Positive public schema USAGE verification for API, worker and maintenance is a future restricted-role integration requirement.
 
 Publication stopped before commit after staged review found three older unrelated progress hunks covering earlier checkpoint planning, notebook privacy history and frontend verification. Cleared the task staging entries and preserved the working-tree changes.
+
+## AUTH-001D2 in progress
+
+Added a parameterized human transaction-local context helper and wired membership mutations. No schema, grants, RLS, or database contents changed. Restricted-role and pooled-connection integration verification remain pending. Existing user changes and protected notebooks were preserved.
+
+
+## AUTH-001D2-R1 verification (2026-12-14)
+
+Hardened connection transaction preflight and added guarded PostgreSQL tests for physical PID reuse, commit/rollback/exception cleanup, concurrent actors and savepoints. Offline backend/database suite: 177 passed, 134 skipped (no NEUROVISION_TEST_DATABASE_URL), two dependency warnings. ML regression: 7 passed, one skipped (coordinated service outage). Live security acceptance tests did not run, so AUTH-001D2 remains incomplete. No database mutation, migration, staging, commit or push.
+
+## AUTH-001D2-R2 acceptance work (2026-12-14)
+
+Developer-provided live results: focused PostgreSQL security context passed; broad
+backend/database run 303 passed with eight pytest temporary-directory setup errors.
+All eight explicitly reran with unique basetemp and disabled cache: 8 passed,
+one warning in 3.23 seconds. Combined coverage is 311/311 across two runs.
+Previous inference run: 7 passed, one coordinated outage test skipped. These
+successful tests were not repeated.
+
+Added focused caller-cancellation and connection-invalidation PostgreSQL tests,
+plus a spoofed-header rejection test at the server principal dependency. Focused
+pytest collection was attempted twice in the sandbox and once with escalation;
+all three stopped before tests because Windows Application Control blocked
+SQLAlchemy compiled extensions. This process had no guarded test URL or passfile.
+The new tests therefore have no passing result. Full HTTP provenance, controlled
+database outage/recovery, and isolated restricted-role checks remain open. No
+grants, schema, service, model, frontend or protected notebook changes were made.
+
+## AUTH-001D2-R3 security context correction (2026-12-14)
+
+Changed the async identity spoofing test to AnyIO with an explicit asyncio backend. Corrected the connection invalidation test to expect SQLAlchemy's pending rollback state, reject a second actor before termination, end the failed transaction, then reconnect with empty actor context. Cleanup assertions now inspect each custom GUC independently because PostgreSQL can return NULL or empty string separately. Production transaction ownership remains in the authorization service; no suppression of failed operations or automatic write replay was added.
+
+Executed the focused suite with process-scoped Psycopg Python mode and PostgreSQL 17 libpq: 2 passed, 8 skipped for missing guarded test URL, one dependency warning. Imports reported SQLAlchemy 2.1.10, Psycopg 3.3.10 Python mode and libpq 170012. `pip check` passed; installed SQLAlchemy contained no native `.pyd`, `.dll` or `.so` files. Live invalidation and cleanup assertions still require the developer's configured guarded session. Full HTTP provenance, actual database outage recovery and restricted-role checks remain unverified. No dependency versions, database schema, grants, RLS, service, notebooks, staging, commit or push changed.
+
+
+## AUTH-001D2-R4 final security acceptance work (2026-12-14)
+
+Accepted developer evidence for the corrected focused live suite: 10 passed, zero failed/errors/skipped, one warning, 3.10 seconds. The developer verified pure Python SQLAlchemy 2.1.10, Psycopg 3.3.10 Python mode, libpq 17.12 and dependency consistency without changing Smart App Control. Added an isolated HTTP test application using the production principal dependency and transaction/authorization service, plus a controlled connection-refusal unit test. The local unit run passed 3 tests; the live HTTP test skipped because no guarded test URL is available here, with one Starlette warning. Backend pip check passed. Protected notebook hashes matched recorded values. No full regression was run in this process. Restricted-role positive schema USAGE checks, production route wiring, live HTTP execution, and actual service outage/recovery remain unverified. No schema, grants, roles, RLS, service, dependency, ML, frontend, notebooks, staging, commit or push were changed. See AUTH_DESIGN.md for the consolidated developer checklist and trust limitation.
+
+## AUTH-001D2 Cursor handover and final verification preparation (2026-12-15)
+
+Cursor traced the initial live HTTP failure to `AuthorizationUnavailable` from SQLAlchemy `ProgrammingError` / PostgreSQL `UndefinedTable` (SQLSTATE `42P01`) in `AuthorizationService.resolve`. The isolated HTTP test lacked the existing `research_schema` fixture. Cursor added that fixture, transaction-local search path setup and synthetic owner membership without changing production authorization behavior. Developer-run corrected HTTP test passed: 1 passed, 0 failed/skipped, 1 warning in 2.58 seconds; the earlier focused live suite passed 10 tests. This handover removed temporary R4 diagnostic printing while preserving all denial and provenance assertions. Source inspection confirmed fixture teardown, listener removal, transaction ownership and pool cleanup. Consolidated role, backend, ML, dependency, notebook and diff checks remain developer-run. No live suite was run in this process because the guarded URL and private passfile are unavailable. Production domain route integration, persisted-session end-to-end verification and actual service outage recovery remain open; the latter is proposed for AUTH-001D5 and needs separate approval. No schema, grants, RLS, service, dependency, notebooks, staging, commit or push changed.
+
+## GIT-009P AUTH-001D2 conditional acceptance (2026-12-15)
+
+Developer approved conditional acceptance and publication. Developer-confirmed backend/live PostgreSQL regression: 317 passed, zero failed/errors/skipped, two warnings, 75.69 seconds. Focused security context: 10 passed. Corrected HTTP provenance: 1 passed. These focused results are not counted as additional unique tests because overlap is unverified. API, worker and maintenance public schema checks each returned USAGE=true, CREATE=false and exit zero. Both virtual environments passed pip check. Protected notebook SHA-256 hashes matched. Staged whitespace validation had no whitespace errors; line-ending warnings were reported.
+
+ML integration failed during collection. Independent torch import reproduced WinError 4551 for torch/lib/c10_cuda.dll, with Authenticode NotSigned and Smart App Control Code Integrity events 3033, 3077, 3089 and 3118 under policy 0283ac0f-fff1-49ae-ada1-8a933130cad6. Installed versions: PyTorch 2.15.0+cu132 and Torchvision 0.29.2+cu132. ML integration remains BLOCKED, neither passed nor skipped. ENV-001 must recover a trusted reproducible runtime, preserve the checkpoint and inference contract, verify import and device availability, run the complete ML integration regression, verify baseline inference parity and document the environment before new ML work, real inference integration or public deployment. The D2 source diff was reviewed and changes only authorization service, transaction context and tests; no direct inference code changes. ML regression is not ruled out.
+
+Actual PostgreSQL service outage and security recovery are deferred to AUTH-001D5. Production protected-route and persisted-session end-to-end authorization, database-enforced project isolation in AUTH-001D3, and worker authority/publication integrity in AUTH-001D4 remain mandatory gates. No production security readiness claim.

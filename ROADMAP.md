@@ -102,7 +102,11 @@ Build a protected, pseudonymous research workflow in incremental schema mileston
 - [x] AUTH-001B authentication foundation implemented for development. AUTH-001BV completed isolated and controlled live Auth0 verification, including callback replay, session preservation, CSRF logout and persisted revocation evidence. GIT-006P is published and technically approved. Production authentication requires approved MFA and the remaining database-role and release gates.
 - [x] AUTH-001C — Typed project authorization and RBAC, resource/lifecycle policies, and transactionally guarded membership role changes and revocation. No domain CRUD endpoints. AUTH-001D remains required for restricted grants and RLS.
 - [x] AUTH-001D1 - Isolated PostgreSQL roles, migration ownership and ACL verification (13/13).
-- [ ] AUTH-001D2 - Operational grants, transaction-local context, forced RLS and restricted-role policy tests. Requires separate approval.
+- [x] AUTH-001D2 - Transaction-local human security context. Conditionally accepted for its defined scope; no grants or RLS. ML runtime regression is blocked under ENV-001 and actual database outage verification is deferred to AUTH-001D5.
+- [ ] ENV-001 - Recover a trusted reproducible ML runtime and complete baseline parity and ML integration regression before new ML work, real inference integration or public deployment.
+- [ ] AUTH-001D3 - Database-enforced project isolation and restricted-role policy tests.
+- [ ] AUTH-001D4 - Worker authority and publication integrity.
+- [ ] AUTH-001D5 - Actual PostgreSQL service outage and security recovery verification.
 - [ ] AUTH-001E ? Backend security verification, including live PostgreSQL concurrency and pool isolation.
 - [ ] AUTH-001F ? Frontend authentication integration and browser verification.
 

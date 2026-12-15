@@ -396,3 +396,11 @@ Implement project authorization as typed explicit permissions plus independent r
 ## AUTH-001B provider and application session decisions
 
 Approve Auth0 Free for development and controlled protocol tests. Approve no subscription. Keep Keycloak as a candidate for a reviewed MFA-capable deployment. The production authentication gate remains enforced. Authlib plus joserfc handle OIDC client operations and token verification. A database-backed authorization transaction supports multiple backend processes and callback replay protection. Exact provisioned issuer and subject bindings keep provider identities separate from internal UUIDs. The app owns opaque revocable sessions and the logout boundary. See [AUTH_DESIGN.md](AUTH_DESIGN.md#auth-001b-authentication-foundation).
+
+## ADR-026 — AUTH-001D2 conditional acceptance and runtime gate
+
+Status: Conditionally accepted by developer, 2026-12-15.
+
+Decision: Publish the transaction-local human security context within its defined scope. Defer ML runtime recovery and complete integration regression to ENV-001, and actual PostgreSQL service outage and recovery verification to AUTH-001D5. Require production protected-route and persisted-session end-to-end authorization, database-enforced project isolation in AUTH-001D3, and worker authority and publication integrity in AUTH-001D4 before production security readiness. Custom GUC values remain application metadata, not database-enforced identity, because arbitrary SQL under the shared runtime role can forge them.
+
+Validation: Developer-confirmed backend/live PostgreSQL regression 317 passed, zero failed/errors/skipped, two warnings; focused context 10 passed and corrected HTTP provenance 1 passed with overlap unverified. Three schema role checks returned USAGE=true, CREATE=false and zero exit. Both pip checks and protected notebook hashes passed. ML integration is BLOCKED by Windows Smart App Control on unsigned torch/lib/c10_cuda.dll (WinError 4551). ENV-001 must restore a trusted reproducible runtime, preserve baseline checkpoint and inference contract, verify import/device availability, run complete ML regression, verify inference parity and document recovery before new ML development, real inference integration or public deployment.

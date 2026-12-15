@@ -282,3 +282,160 @@ Before any switch, all four lack administrative attributes, database CREATE/TEMP
 Obtain explicit approval and define the operation-by-role grant matrix, trusted actor binding, fail-closed transaction context and pool cleanup. Plan versioned FORCE RLS policies including worker scope, unbound rows, ownership bypass, trigger/function access and rollback. Test allowed operations and denied cross-project, revoked, missing and stale identities with real restricted connections before exposing data. The runtime username denylist cannot establish effective privileges. D1 establishes neither policy enforcement nor production readiness.
 
 Restricted-role integration must positively verify effective public schema USAGE under each API, worker and maintenance login.
+
+## AUTH-001D2 transaction-local context (conditionally accepted)
+
+Developer approved conditional acceptance and publication on 2026-12-15. The backend/live PostgreSQL regression passed 317 tests with zero failures, errors or skips and two warnings in 75.69 seconds. Focused context tests passed 10; corrected HTTP provenance passed 1, with overlap not established. API, worker and maintenance each showed public schema USAGE=true and CREATE=false with zero exit. Both Python environments passed pip check and protected notebook hashes matched. ML integration is BLOCKED by ENV-001, so inference regression has not been ruled out. Actual PostgreSQL service outage and security recovery move to AUTH-001D5. Production protected-route integration and persisted-session end-to-end authorization are still required. AUTH-001D3 must establish database-enforced project isolation; AUTH-001D4 must establish worker authority and publication integrity. Custom transaction-local GUCs can be forged by arbitrary SQL under the shared runtime role and are not database-enforced identity. This acceptance does not establish production security readiness.
+
+### R3 Windows setup and security verification
+
+In a fresh PowerShell process, use the existing pinned backend environment and private passfile. Do not put a password in the URL or repository. The guarded fixture accepts only `neurovision_test` as both database and user on loopback; it also checks `current_database()`, `current_user` and `session_user` before a live test. Set these values only in that process:
+
+```powershell
+$env:PATH = 'C:\Program Files\PostgreSQL\17\bin;' + $env:PATH
+$env:PSYCOPG_IMPL = 'python'
+$env:PGPASSFILE = '<existing private passfile path>'
+$env:NEUROVISION_TEST_DATABASE_URL = 'postgresql+psycopg://neurovision_test@127.0.0.1:5432/neurovision_test'
+.\.venv-backend\Scripts\python.exe -B -m pytest -q -rs -p no:cacheprovider --basetemp="outputs/pytest-auth-r3-$([guid]::NewGuid().ToString('N'))" backend/tests/test_security_context.py backend/database_tests/test_security_context_postgres.py
+```
+
+If the pinned SQLAlchemy 2.1.10 wheel must be reproduced, build only from the official source distribution with the pure Python build flag in a separate wheel directory; verify the resulting archive before installation. No dependency change is needed for the current environment:
+
+```powershell
+$env:DISABLE_SQLALCHEMY_CEXT = '1'
+.\.venv-backend\Scripts\python.exe -m pip wheel --no-deps --no-binary=SQLAlchemy --no-build-isolation --wheel-dir .\outputs\sqlalchemy-pure SQLAlchemy==2.1.10
+.\.venv-backend\Scripts\python.exe -c "import pathlib,zipfile; p=next(pathlib.Path('outputs/sqlalchemy-pure').glob('sqlalchemy-2.1.10-*.whl')); z=zipfile.ZipFile(p); native=[n for n in z.namelist() if n.lower().endswith(('.pyd','.dll','.so'))]; print(p.name, native); assert not native"
+```
+
+R3's unit test runs the async principal dependency through AnyIO's asyncio backend and checks spoofed headers against a mocked verified session. The invalidation test now expects `PendingRollbackError` while the invalidated transaction is active, explicitly exits that transaction, and only then reconnects. PostgreSQL may return NULL or empty string independently for each transaction-local custom GUC after rollback; each actor ID and scope must be absent independently. Current production context sets only actor ID and scope; it has no project GUC. A real PostgreSQL outage, full HTTP provenance and restricted-role effectiveness remain separate acceptance work.
+
+### R2 acceptance boundary (2026-12-14)
+
+Developer-provided live evidence: focused context tests passed; the backend/database
+regression reported 303 passed and eight Windows pytest temporary-directory setup
+errors. The eight were rerun with unique `--basetemp` and `-p no:cacheprovider`:
+8 passed, one warning. Thus 311 tests passed across two executions, not one
+clean run. Previous inference regression was 7 passed and one coordinated outage
+test skipped. The R2 tests added here have not passed: this execution host's
+Application Control blocks SQLAlchemy compiled extensions during collection,
+including an escalated attempt. The process has neither the guarded test URL nor
+passfile configuration. No acceptance claim follows from unexecuted tests.
+
+The actual membership service is synchronous and owns its SQLAlchemy transaction.
+If an async HTTP caller stops waiting on threadpool work, the SQL operation can
+continue. The worker must exit its transaction and release or invalidate the
+connection before pool return; cancelling the caller alone is not SQL cancellation.
+R2 adds a thread execution test for this distinction and an invalidation/reconnect
+test. A real network outage, including recovery, remains unverified without a
+controlled database interruption; no service shutdown is authorized here.
+
+`authenticated_principal` resolves the opaque cookie through the server-side
+AuthStore, which checks session, account and external identity binding state.
+The new spoofing test checks that identity headers cannot replace its resolved
+user ID. That mocked boundary test is not a full HTTP or live-store provenance
+proof. No domain HTTP route currently consumes the principal for membership
+mutations, so end-to-end request-to-transaction provenance remains open. A
+`Principal` instance and PostgreSQL custom GUC are not proof of identity.
+Worker and maintenance have no context constructors or execution entry points;
+their intended scopes must be derived from independently authenticated job or
+operator authority before use. They receive no human context and no domain
+grants in D2. This is an explicit deny boundary, not a verified worker workflow.
+
+Restricted-role verification remains developer-operated against the isolated
+AUTH-001D1 database. Run the exact native commands below, record the named
+database and `current_user`, `t` for public schema USAGE, and zero exit for
+each login. No password values or command output containing credentials should
+be recorded. These read-only checks establish schema access only; a future
+operation-by-role matrix and actual RLS tests require separate review.
+
+### R1 verification status
+
+The helper acquires the SQLAlchemy Session connection after an explicit
+`Session.begin()` and checks the connection transaction. The membership service
+then performs authorization reads and writes on that same Session. Session
+metadata prevents a second helper initialization in that SQLAlchemy transaction;
+the database GUC preflight rejects nonempty conflicting settings. The owning
+service context manager commits on success and rolls back on exceptions. The
+helper does not itself own the transaction and does not authenticate its
+`Principal` argument. Only trusted server-side authentication resolution may
+construct the principal used for a protected request. No domain endpoint uses
+this context yet. Auth session storage, standalone authorization reads, and
+inference remain outside this context. Worker and maintenance scopes have no
+implemented entry points or operational privileges.
+
+The live tests in `backend/database_tests/test_security_context_postgres.py`
+require the guarded `neurovision_test` DSN and actual server authentication.
+They assert backend PID reuse, absence of prior GUC values after commit,
+rollback, and exception, overlapping actor isolation, and savepoint rejection.
+They were skipped in R1 because this session had no test DSN or passfile.
+Cancellation, connection invalidation, database outage, and end-to-end
+client spoofing still require controlled verification. AUTH-001D2 is not
+accepted.
+
+Restricted-role read-only check, to run separately under each isolated login
+after credentials and authorization are available:
+
+```powershell
+$psql = 'C:\Program Files\PostgreSQL\17\bin\psql.exe'
+& $psql -X -W -qAt -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5432 -U neurovision_auth_api_login -d neurovision_auth001d1_test -c "SELECT current_database(), current_user, has_schema_privilege(current_user, 'public', 'USAGE');"
+& $psql -X -W -qAt -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5432 -U neurovision_auth_worker_login -d neurovision_auth001d1_test -c "SELECT current_database(), current_user, has_schema_privilege(current_user, 'public', 'USAGE');"
+& $psql -X -W -qAt -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5432 -U neurovision_auth_maintenance_login -d neurovision_auth001d1_test -c "SELECT current_database(), current_user, has_schema_privilege(current_user, 'public', 'USAGE');"
+```
+
+Each command must report its named database and login with `t` for USAGE and
+exit zero. These are proposed commands, not executed results. No extra grants
+are needed for `set_config`; migration retains its existing controlled DDL
+role, API retains narrow authentication and authorization access, and worker
+and maintenance receive no domain object access in this milestone.
+
+Human membership mutations set parameterized transaction-local actor and scope
+settings on the transaction's connection. The caller owns commit and rollback.
+The helper cannot prove a Principal's provenance. Arbitrary SQL under the
+shared runtime role can forge custom GUCs; these values are application
+metadata, not database-enforced identity. No RLS or domain grants were added.
+
+### AUTH-001D2-R4 acceptance boundary
+
+Developer-provided corrected focused live suite: 10 passed, zero failed/errors/skipped,
+one warning, 3.10 seconds. This evidence is accepted without rerunning that unchanged
+suite. Developer also verified SQLAlchemy 2.1.10 pure Python, Psycopg 3.3.10 Python
+implementation, libpq 17.12 and dependency consistency; Smart App Control was not
+changed.
+
+The isolated HTTP test application in `test_http_security_provenance.py` uses the real
+`authenticated_principal` dependency and `AuthorizationService.transaction` and
+`resolve` paths. It substitutes only a controlled session resolution result because
+there is no production domain route consuming this dependency. It checks absent and
+spoofed identity, rejected invalid/expired/revoked/disabled results, transaction-local
+actor metadata and rejection of an unknown project. The developer-run corrected live
+test passed (1 passed, 0 failed/skipped, 1 warning, 2.58 seconds). It does not prove live AuthStore
+session persistence or production route wiring. The existing AuthStore tests cover
+session state separately. The production integration limitation remains open.
+
+The unit fault injection verifies a connection refusal is translated to
+`AuthorizationUnavailable`, the protected body is not entered and no automatic retry
+occurs. The earlier live invalidation test verifies rollback is required before a new
+connection and context. Neither is an actual PostgreSQL service outage. Fresh
+transaction recovery after a real outage, and non-replay of a write across such an
+outage, remain unverified. No service shutdown is authorized for this milestone.
+
+Developer-run restricted-role checklist, using the native read-only commands in this
+document: run the three public schema USAGE and CREATE queries separately as API, worker and
+maintenance login. For each, require exit zero, the exact isolated database and login,
+and `t|f` for USAGE|CREATE. Reuse AUTH-001D1's accepted 13-command evidence for negative object/column,
+administrative, protected-database and migration switch boundaries; do not repeat
+the 3,924-check ACL audit. No grant or role modification is required.
+
+Final consolidated regression, once the guarded URL and private passfile are configured
+in the documented Windows environment: run `backend/tests backend/database_tests` once
+with `.venv-backend`, `-p no:cacheprovider` and a unique `--basetemp`; run
+`backend/integration_tests` once with `.venv` and the documented backend package path;
+run `pip check` in both environments; and verify SHA-256 of both protected notebooks
+against CURRENT_STATE.md. Report pass, fail, error and skip counts separately. The
+coordinated outage test is opt-in and must be reported as skipped unless executed.
+AUTH-001D2 final acceptance remains pending these checks and developer review. This
+does not establish production security readiness or authorize AUTH-001D3.
+
+Privilege matrix for this mechanism: migration retains DDL ownership through its controlled role switch; API needs CONNECT, public schema USAGE, and existing narrowly scoped auth and membership privileges; worker and maintenance need CONNECT and public schema USAGE only at this stage. set_config requires no new object grants. Future FORCE RLS needs separately reviewed table grants and policies. No SECURITY DEFINER function is proposed.
+
+Restricted-role tests must positively query has_schema_privilege(current_user, 'public', 'USAGE') for API, worker, and maintenance logins. Live database tests and any grant changes require separate approval. Worker and maintenance context derivation, cancellation and connection invalidation tests, and future RLS policy design remain open for AUTH-001D3 prerequisites.
